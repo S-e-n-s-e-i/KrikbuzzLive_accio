@@ -4,13 +4,16 @@
 //   npm run load-test -- https://your-app.onrender.com 50 60
 //                        address                       fans  seconds
 //
+// With two addresses, separated by a comma, half of the fans go to each server,
+// and those who lose their connection come back to the other one.
+//
 // Fans connect and count balls. A third of the way in, half of them lose their
 // connection. Later they come back with their last seq. At the end, every fan
 // must have every ball exactly once, in order.
 import { WebSocket } from 'ws';
 
 const [address = 'http://localhost:3000', fanCount = '50', seconds = '30'] = process.argv.slice(2);
-const wsUrl = address.replace(/^http/, 'ws').replace(/\/$/, '');
+const servers = address.split(',').map((one) => one.replace(/^http/, 'ws').replace(/\/$/, ''));
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 const arrivals = new Map(); // seq -> when each connected fan received it live
@@ -18,9 +21,15 @@ const arrivals = new Map(); // seq -> when each connected fan received it live
 class Fan {
   seqs = [];
 
+  constructor(number) {
+    this.nextServer = number;
+  }
+
   connect() {
     const lastSeq = this.seqs.at(-1);
     const since = lastSeq === undefined ? '' : `&since=${lastSeq}`;
+    const wsUrl = servers[this.nextServer % servers.length];
+    this.nextServer += 1;
     this.socket = new WebSocket(`${wsUrl}/ws?matchId=demo${since}`);
     // Balls missed while away arrive in one burst. They are checked for order,
     // but are not counted as live arrivals.
@@ -43,8 +52,8 @@ class Fan {
   }
 }
 
-const fans = Array.from({ length: Number(fanCount) }, () => new Fan());
-console.log(`Connecting ${fans.length} fans to ${wsUrl} for ${seconds} seconds`);
+const fans = Array.from({ length: Number(fanCount) }, (_, number) => new Fan(number));
+console.log(`Connecting ${fans.length} fans to ${servers.join(' and ')} for ${seconds} seconds`);
 await Promise.all(fans.map((fan) => fan.connect()));
 
 const third = (Number(seconds) * 1000) / 3;

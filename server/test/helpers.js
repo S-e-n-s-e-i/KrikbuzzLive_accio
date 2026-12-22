@@ -4,18 +4,26 @@ import { createAi } from '../src/ai/client.js';
 import { createApp } from '../src/app.js';
 import { connectPglite } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
+import { seededRandom } from '../src/lib/seeded-random.js';
 import { setUpMatches } from '../src/match/setup.js';
+
+export { seededRandom };
 
 export const JWT_SECRET = 'test-secret-that-is-long-enough-to-use';
 
 // `ai` stands in for Gemini. Without one, the AI is switched off.
-export async function startTestServer({ heartbeatMs, sendAlert, ai = createAi({ models: [] }) } = {}) {
-  const db = await connectPglite();
-  await runMigrations(db);
+// To test two servers, give the second one the `db` of the first, and both a `relay`.
+export async function startTestServer({
+  heartbeatMs, sendAlert, ai = createAi({ models: [] }), db: sharedDb, relay, intervalMs,
+} = {}) {
+  const db = sharedDb ?? await connectPglite();
+  if (!sharedDb) await runMigrations(db);
   // Not started, so balls are bowled only when a test asks for one.
-  const matches = await setUpMatches({ db, ai, random: seededRandom(7), heartbeatMs, sendAlert, siteUrl: 'https://krikbuzz.example' });
+  const matches = await setUpMatches({
+    db, ai, relay, intervalMs, random: seededRandom(7), heartbeatMs, sendAlert, siteUrl: 'https://krikbuzz.example',
+  });
   const { runner, hub, features } = matches;
-  const app = createApp({ db, config: { jwtSecret: JWT_SECRET }, features, ai });
+  const app = createApp({ db, config: { jwtSecret: JWT_SECRET }, features, ai, relay });
   const server = await new Promise((resolve) => {
     const listening = app.listen(0, () => resolve(listening));
   });
@@ -47,19 +55,7 @@ export async function startTestServer({ heartbeatMs, sendAlert, ai = createAi({ 
       await matches.stop();
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
-      await db.close();
+      if (!sharedDb) await db.close();
     },
-  };
-}
-
-// Random-looking numbers that are the same on every run for the same seed,
-// so a failing test fails again when you run it again. (Algorithm: mulberry32)
-export function seededRandom(seed) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }

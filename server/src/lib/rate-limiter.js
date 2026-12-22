@@ -1,6 +1,11 @@
+import { createRelay } from '../realtime/relay.js';
+
 // Sliding-window rate limiter: at most `limit` events per key in any
-// `windowMs` stretch of time. Used for login attempts now, and chat later.
-export function createRateLimiter({ limit, windowMs, now = Date.now }) {
+// `windowMs` stretch of time. With a `relay`, servers tell each other about every
+// event, so using two servers does not double anyone's limit.
+export function createRateLimiter({
+  limit, windowMs, name, relay = createRelay(), now = Date.now,
+}) {
   const eventsByKey = new Map(); // key -> timestamps, oldest first
 
   function recentEvents(key) {
@@ -17,6 +22,9 @@ export function createRateLimiter({ limit, windowMs, now = Date.now }) {
   }, windowMs);
   cleanup.unref(); // this timer alone should not keep the process alive
 
+  const add = (key) => eventsByKey.set(key, [...recentEvents(key), now()]);
+  relay.on(`limit/${name}`, ({ key, isReset }) => (isReset ? eventsByKey.delete(key) : add(key)));
+
   return {
     // 0 means allowed. Otherwise, how long until the next event is allowed.
     retryAfterMs(key) {
@@ -25,10 +33,12 @@ export function createRateLimiter({ limit, windowMs, now = Date.now }) {
       return recent[recent.length - limit] + windowMs - now();
     },
     record(key) {
-      eventsByKey.set(key, [...recentEvents(key), now()]);
+      add(key);
+      relay.publish(`limit/${name}`, { key });
     },
     reset(key) {
       eventsByKey.delete(key);
+      relay.publish(`limit/${name}`, { key, isReset: true });
     },
   };
 }

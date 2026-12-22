@@ -1,0 +1,42 @@
+# GitHub runs this on every push: all tests, then the judges' realtime test
+# against two servers sharing one match through a real Postgres and Redis.
+name: Tests
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: 50 fans on two servers
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: only-for-this-test-and-thrown-away-afterwards
+        run: |
+          PORT=3001 npm start > first.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf localhost:3001/api/health; do sleep 1; done'
+          PORT=3002 npm start > second.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf localhost:3002/api/health; do sleep 1; done'
+          npm run load-test -- http://localhost:3001,http://localhost:3002 50 30
+      - if: failure()
+        run: tail -n 50 first.log second.log

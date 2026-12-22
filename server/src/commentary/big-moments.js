@@ -16,7 +16,7 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-export function createBigMoments({ ai, runner, broadcast, countFans }) {
+export function createBigMoments({ ai, runner, tellEveryone, countFans }) {
   const { match } = runner;
   const names = namesIn(match);
 
@@ -29,7 +29,7 @@ export function createBigMoments({ ai, runner, broadcast, countFans }) {
       throw new Error(`line not supported by the facts: ${text}`);
     }
     await runner.setCommentary(ball.seq, text);
-    broadcast(match.id, { type: 'commentary', seq: ball.seq, text });
+    tellEveryone(match.id, { type: 'commentary', seq: ball.seq, text });
   }
 
   let latest = Promise.resolve();

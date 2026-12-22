@@ -11,11 +11,12 @@
     "dev": "node --watch server/src/index.js",
     "build": "vite build",
     "start": "node server/src/index.js",
-    "test": "node --test \"server/test/*.test.js\" \"web/test/*.test.js\"",
+    "test": "node --test --test-concurrency=2 \"server/test/*.test.js\" \"web/test/*.test.js\"",
     "load-test": "node server/scripts/load-test.js",
     "check-ai": "node server/scripts/check-ai.js"
   },
   "dependencies": {
+    "@redis/client": "^6.4.0",
     "bcrypt": "^6.0.0",
     "compression": "^1.8.2",
     "express": "^5.3.0",

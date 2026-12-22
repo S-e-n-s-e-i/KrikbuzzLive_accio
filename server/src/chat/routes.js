@@ -8,9 +8,9 @@ import { deleteMessage, findRecentMessages, insertMessage } from './store.js';
 const MAX_LENGTH = 300;
 const MESSAGES_ON_LOAD = 50;
 
-export function createChatRouter({ db, auth, features, moderate }) {
+export function createChatRouter({ db, auth, features, moderate, relay }) {
   const router = Router();
-  const limiter = createRateLimiter({ limit: 5, windowMs: 10_000 });
+  const limiter = createRateLimiter({ limit: 5, windowMs: 10_000, name: 'chat', relay });
 
   router.param('id', (req, res, next, id) => {
     req.feature = features.get(id);
@@ -30,7 +30,7 @@ export function createChatRouter({ db, auth, features, moderate }) {
     const verdict = await moderate(text);
     if (verdict !== 'allow') throw new HttpError(422, REASONS[verdict]);
 
-    const { runner, broadcast } = req.feature;
+    const { runner, tellEveryone } = req.feature;
     const score = scoreOf(runner.getState());
     const message = await insertMessage(db, {
       matchId: req.params.id,
@@ -39,7 +39,7 @@ export function createChatRouter({ db, auth, features, moderate }) {
       innings: score.innings,
       overs: score.overs,
     });
-    broadcast(req.params.id, { type: 'chat', message });
+    tellEveryone(req.params.id, { type: 'chat', message });
     res.status(201).json({ message });
   });
 
@@ -49,7 +49,7 @@ export function createChatRouter({ db, auth, features, moderate }) {
     const wasThere = Number.isSafeInteger(messageId) && messageId < 2 ** 31
       && await deleteMessage(db, req.params.id, messageId);
     if (!wasThere) throw new HttpError(404, 'Message not found');
-    req.feature.broadcast(req.params.id, { type: 'chat-removed', id: messageId });
+    req.feature.tellEveryone(req.params.id, { type: 'chat-removed', id: messageId });
     res.json({ removed: messageId });
   });
 

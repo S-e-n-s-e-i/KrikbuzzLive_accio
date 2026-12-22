@@ -4,9 +4,9 @@ import { createRateLimiter } from '../lib/rate-limiter.js';
 
 const MAX_LENGTH = 200;
 
-export function createAskRouter({ auth, features }) {
+export function createAskRouter({ auth, features, relay }) {
   const router = Router();
-  const limiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+  const limiter = createRateLimiter({ limit: 10, windowMs: 60_000, name: 'ask', relay });
 
   router.post('/:id/ask', auth.requireUser, async (req, res) => {
     const feature = features.get(req.params.id);

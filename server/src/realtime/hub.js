@@ -5,25 +5,46 @@
 import { WebSocketServer } from 'ws';
 import { HttpError } from '../lib/http-error.js';
 import { parseSince } from '../lib/parse-since.js';
+import { createRelay } from './relay.js';
 
 const MAX_UNSENT_BYTES = 1024 * 1024;
+const MOST_BALLS_BEHIND = 5;
 
-export function createHub({ runners, heartbeatMs = 30_000, audienceMs = 3000 }) {
+export function createHub({
+  runners, relay = createRelay(), heartbeatMs = 30_000, audienceMs = 3000,
+}) {
   const wss = new WebSocketServer({
     noServer: true, // we check each request ourselves before accepting it
     maxPayload: 1024, // fans only listen here, so nothing large should arrive
   });
   const fansByMatch = new Map(); // match id -> Set of open sockets
+  const fansElsewhere = new Map(); // match id -> server id -> { count, heardAt }
 
   for (const [matchId, runner] of runners) {
     fansByMatch.set(matchId, new Set());
+    fansElsewhere.set(matchId, new Map());
     runner.events.on('ball', (ball) => broadcast(matchId, ball));
+    relay.on(`${matchId}/message`, (message) => broadcast(matchId, message));
+    relay.on(`${matchId}/audience`, (count, serverId) => {
+      fansElsewhere.get(matchId).set(serverId, { count, heardAt: Date.now() });
+    });
   }
 
-  // Sends one message to every fan of a match.
+  // Sends one message to every fan connected to this server. For news that every
+  // server works out by itself, such as a ball or the leaderboard.
   function broadcast(matchId, message) {
     const text = JSON.stringify(message); // once, not once per fan
-    for (const socket of fansByMatch.get(matchId)) sendTo(socket, text);
+    for (const socket of fansByMatch.get(matchId)) {
+      if (message.type === 'ball' && message.seq <= socket.alreadyHas) continue;
+      sendTo(socket, text);
+    }
+  }
+
+  // Sends it to the fans of every server. For news that happens on one server,
+  // such as a chat message.
+  function tellEveryone(matchId, message) {
+    broadcast(matchId, message);
+    relay.publish(`${matchId}/message`, message);
   }
 
   function sendTo(socket, text) {
@@ -66,8 +87,13 @@ export function createHub({ runners, heartbeatMs = 30_000, audienceMs = 3000 }) 
     // Missed balls first, then live ones. There is no `await` between these two
     // steps, and Node runs one piece of code at a time, so no new ball can be
     // announced in the middle. That is what guarantees no gap and no repeat.
+    const runner = runners.get(matchId);
+    // A fan coming from another server can be a ball ahead of us. Remember that,
+    // so they do not get it twice.
+    const isJustAhead = since > runner.getLastSeq() && since <= runner.getLastSeq() + MOST_BALLS_BEHIND;
+    socket.alreadyHas = isJustAhead ? since : 0;
     if (since !== null) {
-      for (const ball of runners.get(matchId).getBallsSince(since)) {
+      for (const ball of runner.getBallsSince(since)) {
         socket.send(JSON.stringify(ball));
       }
     }
@@ -93,17 +119,29 @@ export function createHub({ runners, heartbeatMs = 30_000, audienceMs = 3000 }) 
   const lastCounts = new Map();
   const audience = setInterval(() => {
     for (const [matchId, fans] of fansByMatch) {
-      if (lastCounts.get(matchId) === fans.size) continue;
-      lastCounts.set(matchId, fans.size);
-      broadcast(matchId, { type: 'audience', count: fans.size });
+      relay.publish(`${matchId}/audience`, fans.size);
+      const count = countFans(matchId);
+      if (lastCounts.get(matchId) === count) continue;
+      lastCounts.set(matchId, count);
+      broadcast(matchId, { type: 'audience', count });
     }
   }, audienceMs);
   audience.unref();
 
+  // On all servers together. A server that has gone quiet no longer counts.
+  function countFans(matchId) {
+    let total = fansByMatch.get(matchId).size;
+    for (const { count, heardAt } of fansElsewhere.get(matchId).values()) {
+      if (Date.now() - heardAt < audienceMs * 3) total += count;
+    }
+    return total;
+  }
+
   return {
     attach: (server) => server.on('upgrade', handleUpgrade),
     broadcast,
-    countFans: (matchId) => fansByMatch.get(matchId).size,
+    tellEveryone,
+    countFans,
     close() {
       clearInterval(heartbeat);
       clearInterval(audience);

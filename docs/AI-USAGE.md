@@ -35,6 +35,8 @@ The rules allow any AI tool and ask for an explanation of where and why. This lo
 - **Real commentary was sometimes a list of facts**, such as "plays a straight drive, single". Stronger models now write it, with examples, and lines like that are rejected and removed.
 - **An abusive word got through on the live site** in a spelling the filter did not know, while the AI was unavailable. The filter now covers it.
 - **Commentary could have used up the AI before a fan asked anything.** Groq cut its free plan from 1,000 to 100 calls a day in December 2026, after our limits were set. Measuring showed that nothing is used while nobody is watching, but one tab left open could spend most of a model's day. Background work now stops at a quarter of it.
+- **Two servers that share balls would have played at double speed.** Each would hear the other's ball and bowl the next one on its own timer. Found while designing, before writing it. Now the server that bowled last keeps bowling, and the other only steps in when a ball is late.
+- **A first "takeover" test proved nothing.** Both kills had hit the server that was standing by. The numbers showed no delay at all, which gave it away. Repeated on the bowling server, the takeover took 2.9 seconds.
 
 ## Where AI is deliberately not used
 

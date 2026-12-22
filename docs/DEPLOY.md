@@ -49,6 +49,12 @@ Keep it running until 31 January. The free 750 hours a month cover one service r
 
 Free plans also include 5 GB of outgoing traffic a month. One fan watching all day uses about 20 MB, and saving balls to the database uses about 45 MB a day, so there is plenty of room. Check the usage page in January all the same.
 
+## Running two servers
+
+Give both the same `DATABASE_URL`, `JWT_SECRET` and `REDIS_URL`, and put a load balancer in front. Fans can connect to either. Without `REDIS_URL` nothing changes, so a single server does not need Redis.
+
+The live site uses one server, because the free plan covers only one.
+
 ## Updating the live site
 
 Push to GitHub and Render builds the new version by itself. Fans who are watching are disconnected for a moment and reconnect with nothing missed.

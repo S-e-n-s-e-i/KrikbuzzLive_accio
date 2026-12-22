@@ -52,7 +52,9 @@ export function createMatchRouter({ auth, features }) {
     }
     const balls = [];
     for (let i = 0; i < count; i += 1) {
-      const ball = await req.feature.runner.bowl(outcome);
+      const { runner } = req.feature;
+      // Null means another server bowled at that very moment, so try once more.
+      const ball = await runner.bowl(outcome) ?? await runner.bowl(outcome);
       if (ball) balls.push(ball);
     }
     res.json({ balls });

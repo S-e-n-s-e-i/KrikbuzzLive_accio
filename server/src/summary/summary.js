@@ -23,12 +23,12 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-export function createSummaries({ db, ai, runner, ask, broadcast, countFans }) {
+export function createSummaries({ db, ai, runner, ask, tellEveryone, countFans }) {
   const { match } = runner;
   const names = namesIn(match);
   const factsFor = new Map(); // "round/innings" -> facts, for summaries the AI may still improve
 
-  async function onInningsEnd(ball, facts) {
+  async function onInningsEnd(ball, facts, bowledHere) {
     const { round, innings } = ball;
     const texts = facts
       .filter(({ id }) => id.startsWith(`innings${innings}_`) || id === 'result')
@@ -38,7 +38,8 @@ export function createSummaries({ db, ai, runner, ask, broadcast, countFans }) {
 
     const plain = writePlainly(facts, ball);
     await save({ round, innings, ...plain, writtenBy: 'scorecard' });
-    if (countFans() > 0) await improve(round, innings, plain.title);
+    // One server is enough to ask the AI.
+    if (bowledHere && countFans() > 0) await improve(round, innings, plain.title);
   }
 
   // Asks the AI for a better version. Tried once for each innings.
@@ -70,7 +71,7 @@ export function createSummaries({ db, ai, runner, ask, broadcast, countFans }) {
          WHERE EXCLUDED.written_by = 'ai'`,
       [match.id, round, innings, title, summary, JSON.stringify(highlights), writtenBy],
     );
-    broadcast(match.id, { type: 'summary', summary: await findLatest() });
+    tellEveryone(match.id, { type: 'summary', summary: await findLatest() });
   }
 
   async function findLatest() {
@@ -88,11 +89,11 @@ export function createSummaries({ db, ai, runner, ask, broadcast, countFans }) {
     return queue;
   }
 
-  runner.events.on('ball', (ball) => {
+  runner.events.on('ball', (ball, { bowledHere }) => {
     if (!ball.score.inningsOver) return;
     // Taken now, because the next innings may have begun by the time it is our turn.
     const facts = ask.getFacts();
-    inTurn(() => onInningsEnd(ball, facts));
+    inTurn(() => onInningsEnd(ball, facts, bowledHere));
   });
 
   return {

@@ -19,7 +19,7 @@ function removeNullCharacters(key, value) {
   return typeof value === 'string' ? value.replaceAll('\0', '') : value;
 }
 
-export function createApp({ db, config, features, ai, webApp }) {
+export function createApp({ db, config, features, ai, webApp, relay }) {
   const app = express();
   app.set('trust proxy', 1); // the host's proxy sits in front of us in production
   app.use(helmet({
@@ -35,14 +35,14 @@ export function createApp({ db, config, features, ai, webApp }) {
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
   });
-  app.use('/api/auth', createAuthRouter({ db, auth, jwtSecret: config.jwtSecret }));
+  app.use('/api/auth', createAuthRouter({ db, auth, jwtSecret: config.jwtSecret, relay }));
 
   app.use('/api/matches', createMatchRouter({ auth, features }));
   app.use('/api/matches', createPredictionRouter({ db, auth, features }));
-  app.use('/api/matches', createAskRouter({ auth, features }));
+  app.use('/api/matches', createAskRouter({ auth, features, relay }));
   app.use('/api/matches', createAlertRouter({ features }));
   app.use('/api/matches', createChatRouter({
-    db, auth, features, moderate: createModerator({ ai }),
+    db, auth, features, moderate: createModerator({ ai }), relay,
   }));
 
   // An API address that no route above recognised.

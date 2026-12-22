@@ -7,6 +7,7 @@ import { connectDatabase } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
 import { ensureAdmin } from './auth/users.js';
 import { setUpMatches } from './match/setup.js';
+import { connectRedisRelay, createRelay } from './realtime/relay.js';
 import { createWebApp } from './web-app.js';
 
 try {
@@ -27,12 +28,13 @@ if (config.admin) await ensureAdmin(db, config.admin);
 
 const ai = createAi({ models: createModels(config.ai) });
 if (!ai.isOn) console.warn('No AI key is set, so AI features use their simpler versions');
+const relay = config.redisUrl ? connectRedisRelay(config.redisUrl) : createRelay();
 const matches = await setUpMatches({
-  db, ai, intervalMs: config.ballIntervalMs, siteUrl: config.siteUrl,
+  db, ai, relay, intervalMs: config.ballIntervalMs, siteUrl: config.siteUrl,
 });
 
 const webApp = await createWebApp(config);
-const app = createApp({ db, config, features: matches.features, ai, webApp });
+const app = createApp({ db, config, features: matches.features, ai, webApp, relay });
 const server = app.listen(config.port, (error) => {
   if (error) throw error;
   console.log(`Krikbuzz Live is running on http://localhost:${config.port}`);
@@ -46,6 +48,7 @@ async function shutDown() {
   setTimeout(() => process.exit(1), 10_000).unref(); // never hang
   await matches.stop();
   server.close(async () => {
+    await relay.close();
     await db.close();
     process.exit(0);
   });

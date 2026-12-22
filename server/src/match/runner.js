@@ -9,6 +9,10 @@ import {
 import { applyBall, newMatchState, prepareForNextBall, scoreOf } from '../../../shared/rules.js';
 import { simulateBall } from './simulator.js';
 
+// With two servers, only one bowls. Whoever bowled the last ball bowls the next.
+// The others wait this much longer, so they step in only if that ball is late.
+const STANDBY_MS = 400;
+
 // `commentate` returns a line for a ball at once, from memory. It must not wait
 // for anything, because every fan is waiting for the ball.
 export async function createMatchRunner({
@@ -22,17 +26,23 @@ export async function createMatchRunner({
   // database nothing.
   let recentBalls = [];
 
+  let running = false;
+  let timer = null;
+  let nextBallAt = 0;
+
   // Reads the saved balls we do not have yet and plays them through the rules.
   // At startup that is all of them, which rebuilds the exact state of the match,
   // so a restart continues mid-over instead of starting again.
   async function catchUpWithDatabase() {
-    for (const ball of await findBallsSince(db, match.id, lastSeq)) {
-      const next = state
-        ? prepareForNextBall(structuredClone(state), match)
-        : newMatchState(match, ball.round);
-      applyBall(next, ball);
-      accept(ball, next);
-    }
+    for (const ball of await findBallsSince(db, match.id, lastSeq)) replay(ball);
+  }
+
+  function replay(ball) {
+    const next = state
+      ? prepareForNextBall(structuredClone(state), match)
+      : newMatchState(match, ball.round);
+    applyBall(next, ball);
+    accept(ball, next);
   }
 
   // A saved ball becomes part of the match, and everyone is told. `bowledHere` is
@@ -44,7 +54,12 @@ export async function createMatchRunner({
     if (recentBalls[0].round < ball.round - 1) {
       recentBalls = recentBalls.filter(({ round }) => round >= ball.round - 1);
     }
+    if (running && !bowledHere) setTimer(Date.now() + intervalMs + STANDBY_MS);
     events.emit('ball', ball, { bowledHere });
+  }
+
+  function rememberCommentary(seq, commentary) {
+    recentBalls = recentBalls.map((ball) => (ball.seq === seq ? { ...ball, commentary } : ball));
   }
 
   async function bowlOneBall(outcome) {
@@ -79,27 +94,39 @@ export async function createMatchRunner({
   // Balls are bowled strictly one after another. If the timer and an admin ask
   // at the same moment, the second waits for the first to finish.
   let queue = Promise.resolve();
-  function bowl(outcome) {
-    const result = queue.then(() => bowlOneBall(outcome));
+  function inTurn(work) {
+    const result = queue.then(work);
     queue = result.catch(() => {}); // one failure must not block the next ball
     return result;
   }
+  const bowl = (outcome) => inTurn(() => bowlOneBall(outcome));
 
-  let timer = null;
-  let running = false;
-  let nextBallAt = 0;
+  // Another server says it bowled this ball, and has already saved it.
+  const takeBall = (ball) => inTurn(async () => {
+    if (ball.seq <= lastSeq) return; // we have it
+    if (ball.seq === lastSeq + 1) replay(ball);
+    else await catchUpWithDatabase(); // we missed some in between
+  });
+
+  function setTimer(time) {
+    clearTimeout(timer);
+    nextBallAt = time;
+    timer = setTimeout(onTimer, time - Date.now());
+  }
 
   async function onTimer() {
+    const due = nextBallAt;
+    // If a ball from another server arrives first, ours is no longer due.
+    const isStillDue = () => nextBallAt === due;
     try {
-      await bowl();
+      await inTurn(() => (isStillDue() ? bowlOneBall() : null));
     } catch (error) {
       console.error(`Could not bowl in match ${match.id}, will try again:`, error.message);
     }
-    if (!running) return;
+    if (!running || !isStillDue()) return;
     // Count from when this ball was due, not from when saving it finished.
     // Otherwise every save would push the whole match a little later.
-    nextBallAt = Math.max(nextBallAt + intervalMs, Date.now());
-    timer = setTimeout(onTimer, nextBallAt - Date.now());
+    setTimer(Math.max(due + intervalMs, Date.now()));
   }
 
   await saveMatch(db, match);
@@ -110,18 +137,19 @@ export async function createMatchRunner({
     match,
     events,
     bowl,
+    takeBall,
     getState: () => state,
     getLastSeq: () => lastSeq,
     // Replaces the line of a ball that has already gone out.
     async setCommentary(seq, commentary) {
       await updateCommentary(db, match.id, seq, commentary);
-      recentBalls = recentBalls.map((ball) => (ball.seq === seq ? { ...ball, commentary } : ball));
+      rememberCommentary(seq, commentary);
     },
+    rememberCommentary,
     getBallsSince: (since) => recentBalls.filter((ball) => ball.seq > since),
     start() {
       running = true;
-      nextBallAt = Date.now();
-      onTimer();
+      setTimer(Date.now());
     },
     async stop() {
       running = false;

@@ -6,9 +6,11 @@ import { createToken } from './tokens.js';
 import { createUser, findUserForLogin, normaliseEmail } from './users.js';
 import { parseLogin, parseSignup } from './validation.js';
 
-export function createAuthRouter({ db, auth, jwtSecret }) {
+export function createAuthRouter({ db, auth, jwtSecret, relay }) {
   const router = Router();
-  const failedLogins = createRateLimiter({ limit: 10, windowMs: 15 * 60 * 1000 });
+  const failedLogins = createRateLimiter({
+    limit: 10, windowMs: 15 * 60 * 1000, name: 'login', relay,
+  });
 
   function stopIfTooManyFailures(key) {
     const waitMs = failedLogins.retryAfterMs(key);

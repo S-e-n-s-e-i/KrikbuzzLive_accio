@@ -1,18 +1,22 @@
 // The computer opponent. It follows the same rules as a fan: one prediction per
 // over, saved before the over starts, scored the same way.
+import { seededRandom } from '../lib/seeded-random.js';
 import { endsOver, nextOverOf } from '../../../shared/predictions.js';
 import { chooseBucket, forecastWinner } from './forecast.js';
 import { COMPUTER_ID, deleteOldComputerPredictions, savePrediction } from './store.js';
 
-export function createComputer({ db, runner, broadcast, random = Math.random }) {
+export function createComputer({ db, runner, broadcast }) {
   const { match } = runner;
+  // The same ball gives the same random numbers, so two servers working this out
+  // separately tell their fans the same percentage.
+  const randomForThisBall = () => seededRandom(runner.getLastSeq());
   let forecast = null; // the latest estimate of who will win
 
   async function predictNextOver() {
     const state = runner.getState();
     const next = nextOverOf(state);
     if (!next) return;
-    const bucket = await chooseBucket({ state, match, random });
+    const bucket = await chooseBucket({ state, match, random: randomForThisBall() });
     await savePrediction(db, { userId: COMPUTER_ID, matchId: match.id, ...next, bucket });
   }
 
@@ -22,7 +26,7 @@ export function createComputer({ db, runner, broadcast, random = Math.random }) 
     forecast = {
       round: state.round,
       seq: runner.getLastSeq(), // so a fan can tell which moment it describes
-      ...await forecastWinner({ state, match, random }),
+      ...await forecastWinner({ state, match, random: randomForThisBall() }),
     };
     broadcast(match.id, { type: 'forecast', forecast });
   }
