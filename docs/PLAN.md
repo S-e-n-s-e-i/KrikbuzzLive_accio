@@ -5,7 +5,7 @@ Each module ends with passing tests and something that works. From module 3 on, 
 | # | Module | Covers | Points | Target day |
 | --- | --- | --- | --- | --- |
 | 1 | Base project, accounts, roles | M1 | 10 | 22 Dec (done) |
-| 2 | Match engine and ball simulator | M2 | 12 | 23 Dec |
+| 2 | Match engine and ball simulator | M2 | 12 | 23 Dec (done) |
 | 3 | WebSocket hub, reconnect replay, first deployment | M3 | 20 | 23 Dec |
 | 4 | Visual design and the live match screen | M7 | part of 15 | 24 Dec |
 | 5 | Predictions and leaderboard | M4 | 15 | 24 Dec |
@@ -31,7 +31,7 @@ One Node service serves the API, the WebSocket and the web app, so there is one 
 
 **`seq` never restarts.** The demo match loops forever, but `seq` keeps climbing across loops, because a client uses it to say "I have everything up to here".
 
-**Commentary cannot be one AI call per ball.** One ball every 3 seconds is 28,800 balls a day, and free AI plans allow roughly 100 to 500 calls a day. One call will write lines for many ball situations, with blanks for the player names. Lines are stored and reused, and a plain template line covers any gap.
+**Commentary cannot be one AI call per ball.** The demo bowls every 2.5 seconds, about 34,500 balls a day, and free AI plans allow roughly 100 to 500 calls a day. One call will write lines for many ball situations, with blanks for the player names. Lines are stored and reused, and a plain template line covers any gap.
 
 **Ask the match works out numbers with code, not AI.** The AI picks which statistic the question needs, our code computes it from stored balls, and an answer containing any number that is not in the computed data is rejected.
 

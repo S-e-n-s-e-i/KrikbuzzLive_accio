@@ -28,6 +28,7 @@ async function connectPostgres(databaseUrl, caCert) {
     ssl: isLocal ? false : { rejectUnauthorized: true, ca: caCert ?? undefined },
     max: 10,
     connectionTimeoutMillis: 10_000,
+    query_timeout: 10_000, // give up on a stalled query, or the match would wait forever
   });
   // Hosted databases drop idle connections. Without this handler, that event
   // would crash the whole server. The pool opens a new connection by itself.

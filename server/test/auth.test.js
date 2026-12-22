@@ -147,7 +147,9 @@ test('unknown API routes answer 404 as JSON', async () => {
 });
 
 test('running the migrations again changes nothing', async () => {
+  const countMigrations = async () =>
+    (await api.db.query('SELECT name FROM schema_migrations')).rows.length;
+  const before = await countMigrations();
   await runMigrations(api.db);
-  const { rows } = await api.db.query('SELECT name FROM schema_migrations');
-  assert.deepEqual(rows.map((row) => row.name), ['001_users.sql']);
+  assert.equal(await countMigrations(), before);
 });

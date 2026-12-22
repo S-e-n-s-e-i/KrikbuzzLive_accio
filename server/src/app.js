@@ -1,9 +1,10 @@
-// Builds the Express app. It receives the database and config as arguments
-// rather than importing them, so tests can pass in their own.
+// Builds the Express app. It receives the database, config and match runners as
+// arguments rather than importing them, so tests can pass in their own.
 import express from 'express';
 import { createAuthRouter } from './auth/routes.js';
 import { createAuthMiddleware } from './auth/middleware.js';
 import { HttpError } from './lib/http-error.js';
+import { createMatchRouter } from './match/routes.js';
 
 // Postgres cannot store the invisible character \0 and fails if it gets one.
 // JSON.parse calls this for every value in a request body.
@@ -11,7 +12,7 @@ function removeNullCharacters(key, value) {
   return typeof value === 'string' ? value.replaceAll('\0', '') : value;
 }
 
-export function createApp({ db, config }) {
+export function createApp({ db, config, runners }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // the host's proxy sits in front of us in production
@@ -23,6 +24,8 @@ export function createApp({ db, config }) {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', createAuthRouter({ db, auth, jwtSecret: config.jwtSecret }));
+
+  app.use('/api/matches', createMatchRouter({ db, auth, runners }));
 
   // No route above matched.
   app.use('/api', () => {

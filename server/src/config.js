@@ -19,6 +19,7 @@ export function loadConfig(env = process.env) {
   return {
     isProduction,
     port: Number(env.PORT) || 3000,
+    ballIntervalMs: Number(env.BALL_INTERVAL_MS) || 2500,
     // In development a random secret is fine: it only means a restart logs you out.
     jwtSecret: env.JWT_SECRET || randomBytes(48).toString('base64url'),
     databaseUrl: env.DATABASE_URL || null,
