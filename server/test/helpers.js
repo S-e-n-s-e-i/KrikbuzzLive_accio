@@ -9,11 +9,11 @@ import { setUpMatches } from '../src/match/setup.js';
 export const JWT_SECRET = 'test-secret-that-is-long-enough-to-use';
 
 // `ai` stands in for Gemini. Without one, the AI is switched off.
-export async function startTestServer({ heartbeatMs, ai = createAi({ models: [] }) } = {}) {
+export async function startTestServer({ heartbeatMs, sendAlert, ai = createAi({ models: [] }) } = {}) {
   const db = await connectPglite();
   await runMigrations(db);
   // Not started, so balls are bowled only when a test asks for one.
-  const matches = await setUpMatches({ db, ai, random: seededRandom(7), heartbeatMs });
+  const matches = await setUpMatches({ db, ai, random: seededRandom(7), heartbeatMs, sendAlert, siteUrl: 'https://krikbuzz.example' });
   const { runner, hub, features } = matches;
   const app = createApp({ db, config: { jwtSecret: JWT_SECRET }, features, ai });
   const server = await new Promise((resolve) => {

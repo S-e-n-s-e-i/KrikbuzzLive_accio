@@ -1,3 +1,5 @@
+import { AlertsButton } from '../alerts/AlertsButton.jsx';
+
 const CONNECTION_TEXT = {
   connecting: 'Connecting',
   live: 'Live',
@@ -5,7 +7,7 @@ const CONNECTION_TEXT = {
   offline: 'You’re offline',
 };
 
-export function Header({ connection, user, onAccount }) {
+export function Header({ connection, alerts, user, onAccount }) {
   return (
     <header className="header">
       <span className="wordmark">Krikbuzz Live</span>
@@ -14,6 +16,7 @@ export function Header({ connection, user, onAccount }) {
           {CONNECTION_TEXT[connection]}
         </span>
       )}
+      {connection && <AlertsButton alerts={alerts} />}
       <button type="button" className="header-button" onClick={onAccount}>
         {user ? user.name : 'Log in'}
       </button>

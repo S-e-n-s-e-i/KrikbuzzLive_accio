@@ -53,6 +53,12 @@ abbr { text-decoration: none; }
 .connection::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #8bd450; }
 .connection-connecting::before, .connection-reconnecting::before { background: var(--willow); }
 .connection-offline::before { background: #b9c4bd; }
+.bell { margin-left: auto; width: 2.75rem; height: 2.75rem; padding: 0.6rem; border: 0; background: none; }
+.bell svg, .mic svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.bell[aria-pressed='true'] { color: var(--willow); }
+.bell[aria-pressed='true'] svg { fill: currentColor; }
+.bell + .header-button { margin-left: 0; }
+.toast { padding: 0.7rem 1rem; background: var(--willow); color: var(--ink); }
 .header-button {
   margin-left: auto; min-height: 2.75rem; padding: 0 0.25rem; max-width: 9rem;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -270,6 +276,8 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
 .chat-form > div { display: flex; gap: 0.5rem; }
 .chat-form input { flex: 1; min-width: 0; min-height: 2.9rem; padding: 0 0.75rem; border: 1px solid #7a8a80; background: #fff; }
 .chat-form .form-error { margin-bottom: 0.4rem; }
+.mic { flex: none; width: 2.9rem; height: 2.9rem; padding: 0.7rem; border: 1px solid #7a8a80; background: none; }
+.mic[aria-pressed='true'] { background: var(--board); color: #fff; border-color: var(--board); }
 .text-button { min-height: 2rem; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.2em; }
 .tab-dot { display: inline-block; width: 0.5rem; height: 0.5rem; margin-left: 0.3rem; border-radius: 50%; background: #2f7a3a; vertical-align: 0.1em; }
 
@@ -338,7 +346,8 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
 
 /* ---- Wide screens: the ground on the left, the book on the right ---- */
 @media (min-width: 56rem) {
-  .app { height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+  .app { height: 100dvh; display: flex; flex-direction: column; }
+  .match { flex: 1; }
   .match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem); min-height: 0; }
   .field { display: flex; flex-direction: column; min-height: 0; }
   .board { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 2rem; padding: 0.75rem 1.5rem; }

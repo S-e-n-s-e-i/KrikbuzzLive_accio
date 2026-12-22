@@ -1,5 +1,5 @@
 // How to talk to each AI company. Every model becomes the same simple thing:
-//   { name, call(request, signal) }  ->  the answer, already parsed from JSON
+//   { name, writesWell, call(request, signal) }  ->  the answer, parsed from JSON
 // so the rest of the app does not care who answered.
 
 // The AI's own safety filter refused to read the input.
@@ -7,6 +7,8 @@ export class AiRefused extends Error {}
 
 const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 const GROQ_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
+// Quick enough for questions, but its commentary is flat.
+const PLAIN_WRITERS = ['openai/gpt-oss-20b'];
 
 // In the order they should be tried. The companies take turns, because when one
 // model of a company is overloaded, its others often are too.
@@ -23,7 +25,8 @@ export function createModels({ geminiKey, groqKey, fetch = globalThis.fetch }) {
 function createGeminiModel(name, apiKey, fetch) {
   return {
     name,
-    async call({ instructions, input, schema }, signal) {
+    writesWell: !PLAIN_WRITERS.includes(name),
+    async call({ instructions, input, schema, temperature = 0.2 }, signal) {
       const body = await post(
         fetch,
         `https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`,
@@ -32,7 +35,7 @@ function createGeminiModel(name, apiKey, fetch) {
           systemInstruction: { parts: [{ text: instructions }] },
           contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) }] }],
           generationConfig: {
-            temperature: 0.2,
+            temperature,
             responseMimeType: 'application/json',
             responseJsonSchema: schema,
           },
@@ -52,14 +55,15 @@ function createGeminiModel(name, apiKey, fetch) {
 function createGroqModel(name, apiKey, fetch) {
   return {
     name,
-    async call({ instructions, input, schema }, signal) {
+    writesWell: !PLAIN_WRITERS.includes(name),
+    async call({ instructions, input, schema, temperature = 0.2 }, signal) {
       const body = await post(
         fetch,
         'https://api.groq.com/openai/v1/chat/completions',
         { Authorization: `Bearer ${apiKey}` },
         {
           model: name,
-          temperature: 0.2,
+          temperature,
           reasoning_effort: 'low', // these answers need speed, not long thought
           messages: [
             { role: 'system', content: instructions },

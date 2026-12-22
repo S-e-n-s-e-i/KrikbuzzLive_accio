@@ -2,7 +2,7 @@
 const plural = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
 
 export function MatchNotice({ view, onSkip, onDismiss }) {
-  const { catchUp, recap, connection } = view;
+  const { catchUp, recap, connection, savedAt } = view;
 
   if (catchUp) {
     const done = catchUp.total - catchUp.remaining;
@@ -10,6 +10,14 @@ export function MatchNotice({ view, onSkip, onDismiss }) {
       <div className="notice">
         <p>Missed ball {done} of {catchUp.total}</p>
         <button type="button" onClick={onSkip}>Skip to live</button>
+      </div>
+    );
+  }
+  if (savedAt) {
+    const time = new Date(savedAt).toLocaleString('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+    return (
+      <div className="notice" role="status">
+        <p>Can’t reach the match. This is how it stood on {time}.</p>
       </div>
     );
   }

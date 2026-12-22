@@ -15,6 +15,8 @@ You receive the question and a list of facts, each with an id.
 
 - Use only the facts. You have no other knowledge of this match, its players or cricket results.
 - Copy numbers exactly as they appear in the facts. Never add, subtract, round or estimate.
+- Never decide yourself who has the most, best, highest or fewest of something. Say so only if a fact says it.
+- The question may come from speech recognition, so a player's name may be misspelled.
 - Answer in one or two short, friendly sentences, in the language of the question. Write names and numbers as they are in the facts.
 - In factIds, list the id of every fact you used.
 - If the facts do not contain the answer, set canAnswer to false and leave answer empty. That includes other matches, real players and leagues, the weather, opinions about people, and anything that is not about this match.
@@ -36,6 +38,11 @@ export const namesIn = (match) => ({
   playerNames: match.teams.flatMap((team) => team.players.map(({ name }) => name)),
   teamNames: match.teams.map(({ name }) => name),
 });
+
+// "The most" is a claim about everybody, so a fact has to make it.
+const SUPERLATIVE = /\b(?:most|best|biggest|highest|largest|longest|top|fastest|quickest|fewest|lowest|least|worst|tightest|leading)\b/i;
+const comparesByItself = (answer, facts) =>
+  SUPERLATIVE.test(answer) && !facts.some((fact) => SUPERLATIVE.test(fact));
 
 export function createAsk({ ai, runner, computer }) {
   const { match } = runner;
@@ -88,7 +95,8 @@ export function createAsk({ ai, runner, computer }) {
     const used = facts.filter(({ id }) => reply.factIds?.includes(id)).map(({ text }) => text);
     // No facts means no evidence, whatever the AI claims.
     if (!reply.canAnswer || used.length === 0) return { answer: CANNOT_ANSWER, facts: [], by: 'nobody' };
-    if (typeof reply.answer === 'string' && reply.answer.trim() && isSupported(reply.answer, used, names)) {
+    if (typeof reply.answer === 'string' && reply.answer.trim() && isSupported(reply.answer, used, names)
+      && !comparesByItself(reply.answer, used)) {
       return { answer: reply.answer.trim(), facts: used, by: 'ai' };
     }
     console.warn('Ask the match, unsupported answer replaced:', reply.answer);

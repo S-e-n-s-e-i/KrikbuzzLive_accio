@@ -13,11 +13,14 @@ const UNKNOWN_THINGS = /\b(?:crowd|stadium|fans|captain|review|umpire|replay|rec
 // The AI has read a lot about real cricketers, who are not in our match.
 const REAL_CRICKETERS = /\b(?:kohli|virat|dhoni|rohit|sharma|bumrah|tendulkar|sachin|gavaskar|kapil|dravid|sehwag|ganguly|yuvraj|jadeja|ashwin|pant|rahul|gill|warne|lara|ponting|bradman|akram|malinga|gayle|villiers|stokes|smith|root)\b/i;
 
+// "{batter} plays a pull, single, off {bowler}" is a list of facts, not commentary.
+const READS_LIKE_A_LIST = /\b(?:plays|hits|swings|attempts|executes|makes) an? [\w\s-]+,|,\s*(?:a )?(?:single|two runs|three runs|four|six|no run|out)\s*,|\boff \{bowler\}[,.]? *(?:a )?(?:pace|spin) bowler/i;
+
 export function isGoodLine(line, situation) {
   if (typeof line !== 'string') return false;
   const text = line.trim();
   if (text.length < 15 || text.length > 130 || text.includes('\n')) return false;
-  if (/\d/.test(text) || UNKNOWN_THINGS.test(text) || REAL_CRICKETERS.test(text) || isClearlyAbusive(text)) return false;
+  if (/\d/.test(text) || UNKNOWN_THINGS.test(text) || READS_LIKE_A_LIST.test(text) || REAL_CRICKETERS.test(text) || isClearlyAbusive(text)) return false;
 
   const blanks = [...text.matchAll(/\{(.*?)\}/g)].map(([, name]) => name);
   if (blanks.length === 0 || blanks.some((name) => !situation.blanks.includes(name))) return false;

@@ -8,6 +8,7 @@ let nextId = 1;
 export function useAsk(matchId) {
   const [exchanges, setExchanges] = useState([]); // { id, question, reply?, error? }
 
+  // Returns the answer, or null if there was a problem, which is shown instead.
   async function send(question, token) {
     const id = nextId;
     nextId += 1;
@@ -15,9 +16,12 @@ export function useAsk(matchId) {
     const finish = (result) => setExchanges((current) =>
       current.map((exchange) => (exchange.id === id ? { ...exchange, ...result } : exchange)));
     try {
-      finish({ reply: await callApi(`/matches/${matchId}/ask`, { method: 'POST', token, body: { question } }) });
+      const reply = await callApi(`/matches/${matchId}/ask`, { method: 'POST', token, body: { question } });
+      finish({ reply });
+      return reply.answer;
     } catch (cause) {
       finish({ error: cause.message });
+      return null;
     }
   }
 

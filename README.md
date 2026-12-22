@@ -4,7 +4,7 @@ A real-time cricket match centre: ball-by-ball scores, over predictions, fan cha
 
 **Live:** https://krikbuzz-live-j32u.onrender.com
 
-**Status:** everything the brief requires is built: accounts, the always-live demo match, realtime updates, the match screen, predictions, the leaderboard, moderated chat, AI commentary, Ask the match and innings summaries. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+**Status:** everything the brief requires is built: accounts, the always-live demo match, realtime updates, the match screen, predictions, the leaderboard, moderated chat, AI commentary, Ask the match and innings summaries. So are all three bonus features: an installable app whose scorecard opens offline, wicket notifications, and voice questions. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
 ## Run it
 
@@ -61,6 +61,9 @@ Send JSON. Routes marked "logged in" need an `Authorization: Bearer <token>` hea
 | `DELETE /api/matches/:id/chat/:messageId` | admin | removes a message for everyone |
 | `POST /api/matches/:id/ask` `{question}` | logged in | `{ answer, facts, by }`. `by` is `scorecard`, `ai`, or `nobody` when the data has no answer. 10 a minute |
 | `GET /api/matches/:id/summary` | anyone | `{ summary }`, the latest finished innings with three highlights |
+| `GET /api/matches/:id/wicket-alerts/key` | anyone | `{ key }`, needed by the browser to create a subscription |
+| `POST /api/matches/:id/wicket-alerts` `{subscription}` | anyone | 201 `{ round }`, alerts for the match being played |
+| `DELETE /api/matches/:id/wicket-alerts` `{endpoint}` | anyone | turns them off |
 | `POST /api/matches/:id/simulate` `{balls?, outcome?}` | admin | bowls 1 to 30 extra balls now, optionally forcing an outcome such as `"wicket"` |
 
 ### Predictions
@@ -97,6 +100,9 @@ Every message is JSON with a `type`. Balls have `"type": "ball"`. `commentary` c
 - **Chat is moderated in layers.** A word filter blocks what is abusive in any context, repeated messages reuse the last answer, and the AI judges the rest. If the AI cannot answer within 8 seconds, a message that passed the word filter is posted, because silencing every fan during an outage is worse. An admin can remove anything that slips through.
 - **The AI never supplies a number.** For "Ask the match", code works out about 65 facts from the stored balls. The AI picks the ones that answer the question and phrases them. Code then checks that every number and name in the answer is in those facts, and belongs to the right player. If not, the fan gets the facts themselves. Common questions skip the AI completely.
 - **Commentary never delays a ball.** At 34,500 balls a day, one AI call per ball is impossible on a free plan. The AI writes lines in advance for each of 124 kinds of ball, with blanks for the names. A ball takes its line from memory in no time. Lines with numbers, names or details that the ball data does not contain are thrown away. When someone is watching, each wicket also gets a line of its own, written from the real figures.
+- **The scorecard works offline because the browser has the balls.** A service worker keeps the app's files, and the match being played is saved on the device after every over. Opening it offline looks like any lost connection: it says so, and replays what was missed when the network returns. Live data is never served from the cache, because an old score that looks new is worse than none.
+- **Wicket alerts last for one match.** The demo never stops, so a permanent subscription would mean about 80 notifications an hour, day and night. A new alert replaces the last, and nothing is shown while the match is on screen.
+- **The server only contacts real notification services.** A subscription contains an address that our server will send requests to, so it is checked against the four companies that run them.
 - **AI models race.** If one has not answered in 2 seconds, or fails, the next is asked as well, and the first good answer wins. The list mixes two companies, so one of them having a bad day does not matter.
 - **AI calls are rationed.** Free plans are limited, so each feature has its own daily share, messages that arrive together are judged in one call, and a model that fails is left alone for a growing time.
 - **Chat messages cannot give the moderator orders.** They are sent as data, the answer must be one of a fixed list of verdicts, and anything else is ignored.

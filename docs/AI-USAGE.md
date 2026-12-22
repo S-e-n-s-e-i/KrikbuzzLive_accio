@@ -8,6 +8,7 @@ The rules allow any AI tool and ask for an explanation of where and why. This lo
 | Accounts, match engine, realtime hub | Claude wrote the code and tests | Automated tests, plus runs against a real Postgres database |
 | Match screen | Claude proposed the design and wrote the code | Tests, screenshots at five screen sizes, an accessibility checker, and a real loss of signal in a browser |
 | Predictions, leaderboard, computer opponent | Claude wrote the code and tests | Tests for late, double and simultaneous predictions, two servers, and a crash before points were given |
+| Offline app, notifications, voice | Claude wrote the code and tests | A real browser with the server switched off, and push messages delivered with no page open |
 | Ask, commentary, summaries | Claude wrote the code and tests | Tests with a stand-in AI that invents numbers, players and events |
 | Fan chat | Claude wrote the code and tests | Tests with a stand-in AI that is slow, down, refuses or answers nonsense. `npm run check-ai` tries the real one |
 
@@ -30,6 +31,9 @@ The rules allow any AI tool and ask for an explanation of where and why. This lo
 - **Two scoreboard plates overlapped on very small phones.** Found in a screenshot at 320 pixels wide. Those screens now use smaller plates.
 - **Animations did not play on one laptop.** Windows had them switched off, and the app followed that setting silently. It still does, but now shows a "Play animations" button.
 - **The development server restarted itself forever.** Vite wrote a temporary file, which Node's file watcher took for a code change. Vite now reads its settings directly.
+- **The AI compared players by itself.** Asked who bowled the most dot balls, it gave a real number, but had worked out "the most" on its own. Code now counts it, and an answer that says "most" or "best" is refused unless a fact says so.
+- **Real commentary was sometimes a list of facts**, such as "plays a straight drive, single". Stronger models now write it, with examples, and lines like that are rejected and removed.
+- **An abusive word got through on the live site** in a spelling the filter did not know, while the AI was unavailable. The filter now covers it.
 
 ## Where AI is deliberately not used
 

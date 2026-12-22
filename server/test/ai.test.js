@@ -78,6 +78,17 @@ test('a refusal by the safety filter is passed on, not retried elsewhere', async
   assert.deepEqual(asked, ['first']);
 });
 
+test('for writing, models that write well go first', async () => {
+  const asked = [];
+  const model = (name, writesWell) => ({
+    name, writesWell, call: async ({ temperature }) => { asked.push([name, temperature]); return {}; },
+  });
+  const ai = createAi({ models: [model('quick', false), model('writer', true)] });
+  await ai.askForJson({ purpose: 'commentary', forWriting: true });
+  await ai.askForJson({ purpose: 'ask' });
+  assert.deepEqual(asked, [['writer', 0.9], ['quick', 0.2]]);
+});
+
 test('each use of the AI has its own daily share', async () => {
   const { ask, clock } = setUp({ first: 0 });
   for (let i = 0; i < DAILY_CALLS.summary; i += 1) await ask();

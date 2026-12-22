@@ -21,7 +21,13 @@ You receive a list of situations. For each one, write ${LINES_PER_CALL} differen
 - Keep names as blanks exactly like {batter} and {bowler}. Use only the blanks listed for that situation, and at least one.
 - Say only what the description says. Never mention the score, the crowd, the weather, the captain, a review, earlier balls, distances or anything else you were not told.
 - Use no digits. Mention runs only as the description gives them.
-- Make the lines clearly different from each other and from the ones already written. No clichés, no emojis.`;
+- Paint a picture of how the shot looked or what the bowler did. Never just list the facts.
+- Make the lines clearly different from each other and from the ones already written. No clichés, no emojis.
+
+Good: "{batter} leans in and strokes it through the covers, as easy as you like."
+Good: "Too short from {bowler}, and {batter} swivels and hammers it over the ropes!"
+Good: "Lovely loop from {bowler}, and {batter} can only pat it back."
+Bad: "{batter} plays a cover drive, four, off {bowler}." That is a list, not commentary.`;
 
 const SCHEMA = {
   type: 'object',
@@ -48,7 +54,12 @@ export async function createCommentaryLibrary({ db, ai, match, random = Math.ran
   );
 
   const { rows } = await db.query('SELECT situation, line FROM commentary_lines');
-  for (const { situation, line } of rows) linesBySituation.get(situation)?.push(line);
+  for (const { situation: key, line } of rows) {
+    const situation = SITUATIONS.find((one) => one.key === key);
+    if (situation && isGoodLine(line, situation)) linesBySituation.get(key).push(line);
+    // Written before a check was made stricter. Make room for a better one.
+    else await db.query('DELETE FROM commentary_lines WHERE situation = $1 AND line = $2', [key, line]);
+  }
 
   // A line for this ball, straight from memory. Until the AI has written one for
   // this kind of ball, a plain description takes its place.
@@ -81,6 +92,7 @@ export async function createCommentaryLibrary({ db, ai, match, random = Math.ran
         id, situation: description, blanks: blanks.map((name) => `{${name}}`), alreadyWritten: linesBySituation.get(key),
       })),
       schema: SCHEMA,
+      forWriting: true,
       timeoutMs: 45_000, // nobody is waiting, so take one model at a time
       patienceMs: 20_000,
     });

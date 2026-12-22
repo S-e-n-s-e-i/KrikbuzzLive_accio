@@ -7,7 +7,7 @@ const ABUSIVE_WORDS = [
   'cunt\\w*', 'whore\\w*', 'slut\\w*', 'retard\\w*',
   // Hindi and Malayalam, as typed in English letters
   'chutiya\\w*', 'chutiye\\w*', 'madarchod\\w*', 'madarchot\\w*', 'bhenchod\\w*', 'behenchod\\w*',
-  'bhosdi\\w*', 'gandu', 'gaandu', 'randi', 'harami', 'haramkhor', 'myre', 'myru', 'thayoli',
+  'bh?os[ad]?a?di\\w*', 'bh?osri\\w*', 'gandu', 'gaandu', 'lavd[ae]\\w*', 'lawd[ae]\\w*', 'randi', 'harami', 'haramkhor', 'myre', 'myru', 'thayoli',
   'poorimone', 'pundachi',
 ];
 const ABUSIVE_IN_OTHER_SCRIPTS = ['चूतिया', 'मादरचोद', 'बहनचोद', 'भेनचोद', 'മൈര്', 'തായോളി', '🖕'];

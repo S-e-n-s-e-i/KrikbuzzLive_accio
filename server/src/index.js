@@ -27,7 +27,9 @@ if (config.admin) await ensureAdmin(db, config.admin);
 
 const ai = createAi({ models: createModels(config.ai) });
 if (!ai.isOn) console.warn('No AI key is set, so AI features use their simpler versions');
-const matches = await setUpMatches({ db, ai, intervalMs: config.ballIntervalMs });
+const matches = await setUpMatches({
+  db, ai, intervalMs: config.ballIntervalMs, siteUrl: config.siteUrl,
+});
 
 const webApp = await createWebApp(config);
 const app = createApp({ db, config, features: matches.features, ai, webApp });

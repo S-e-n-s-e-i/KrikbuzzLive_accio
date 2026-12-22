@@ -34,7 +34,7 @@ export function buildFacts({ match, state, balls, forecast, previousResult }) {
     add('forecast', `The computer played out the rest of this match ${forecast.games} times, and ${favourite.name} won ${favourite.percent}% of them.`);
   }
 
-  addBestPlayers(add, card);
+  addBestPlayers(add, card, balls);
   addRightNow(add, { state, balls, last });
   card.forEach((innings, index) => {
     addInnings(add, innings, index + 1, balls.filter((ball) => ball.innings === index + 1));
@@ -44,7 +44,7 @@ export function buildFacts({ match, state, balls, forecast, previousResult }) {
   return facts;
 }
 
-function addBestPlayers(add, card) {
+function addBestPlayers(add, card, balls) {
   const batters = card.flatMap((innings) =>
     innings.batting.map((batter) => ({ ...batter, team: innings.battingTeam })));
   const bowlers = card.flatMap((innings) =>
@@ -77,6 +77,25 @@ function addBestPlayers(add, card) {
     const words = `${count} ${count === 1 ? word : key}`;
     if (count === 0) add(id, `Nobody has hit a ${word} yet.`);
     else add(id, `${listOf(top.map(nameOf))} ${top.length === 1 ? 'has' : 'have'} hit the most ${key}, with ${words}${top.length === 1 ? '' : ' each'}.`);
+  }
+
+  // Counted here, so that the AI never has to compare players itself.
+  const dotsBy = new Map();
+  for (const ball of balls) {
+    if (isLegal(ball) && ball.runs === 0) dotsBy.set(ball.bowler, (dotsBy.get(ball.bowler) ?? 0) + 1);
+  }
+  for (const [id, players, value, words] of [
+    ['most_dot_balls', bowlers, (bowler) => dotsBy.get(bowler.name) ?? 0, (count) => `bowled the most dot balls: ${count}`],
+    ['most_runs_given', bowlers, (bowler) => bowler.runs, (count) => `given away the most runs: ${count}`],
+    ['most_balls_faced', batters, (batter) => batter.balls, (count) => `faced the most balls: ${count}`],
+  ]) {
+    const top = best(players, value);
+    if (top.length > 0) add(id, `${listOf(top.map(nameOf))} ${top.length === 1 ? 'has' : 'have'} ${words(value(top[0]))}.`);
+  }
+  const stands = [1, 2].flatMap((innings) => partnerships(balls.filter((ball) => ball.innings === innings)));
+  if (stands.length > 0) {
+    const top = stands.reduce((most, stand) => (stand.runs > most.runs ? stand : most));
+    add('best_partnership', `The biggest partnership of the match so far is ${plural(top.runs, 'run')} from ${plural(top.balls, 'ball')}, by ${listOf(top.players)}.`);
   }
 
   const settled = batters.filter((batter) => batter.balls >= 10);

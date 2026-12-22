@@ -186,3 +186,54 @@ test('messages that are not balls are passed on', async () => {
   sockets[0].onmessage({ data: '{"type":"leaderboard","round":1}' });
   assert.deepEqual(others, [{ type: 'leaderboard', round: 1 }]);
 });
+
+test('without a connection the saved match opens, and catches up when it returns', async () => {
+  let copy = null;
+  let isDown = false;
+  const options = {
+    savedCopy: { read: () => copy, write: (value) => { copy = structuredClone(value); } },
+    callApi: async (path) => {
+      if (isDown) throw new Error('down');
+      return path.includes('balls') ? { balls: balls.slice(0, saved) } : { match: demoMatch };
+    },
+  };
+  await startFeed(options);
+  send(11, 20);
+  advance(8000);
+  feed.saveCopy();
+  feed.stop();
+
+  isDown = true;
+  await startFeed(options);
+  assert.equal(view.phase, 'ready');
+  assert.ok(view.savedAt);
+  assert.deepEqual(scoreOf(view.state), balls[19].score);
+  advance(1000); // it keeps trying by itself
+  assert.equal(sockets.at(-1).since, 20);
+  sockets.at(-1).onopen();
+  assert.equal(view.savedAt, null);
+  send(21, 26);
+  advance(8000);
+  assert.equal(view.recap.balls, 6);
+  assert.deepEqual(scoreOf(view.state), balls[25].score);
+});
+
+test('a slow server shows the saved match first, then the real one', async () => {
+  let answer;
+  const wait = new Promise((resolve) => { answer = resolve; });
+  const copy = { match: demoMatch, balls: balls.slice(0, 5), savedAt: 1 };
+  const started = startFeed({
+    savedCopy: { read: () => copy, write() {} },
+    callApi: async (path) => {
+      await wait;
+      return path.includes('balls') ? { balls: balls.slice(0, saved) } : { match: demoMatch };
+    },
+  });
+  assert.equal(view.phase, 'loading');
+  mock.timers.tick(4000);
+  assert.equal(view.latestBall.seq, 5);
+  answer();
+  await started;
+  assert.equal(view.latestBall.seq, 10);
+  assert.equal(view.savedAt, null);
+});

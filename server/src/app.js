@@ -3,6 +3,7 @@
 import compression from 'compression';
 import express from 'express';
 import helmet from 'helmet';
+import { createAlertRouter } from './alerts/routes.js';
 import { createAskRouter } from './ask/routes.js';
 import { createAuthRouter } from './auth/routes.js';
 import { createAuthMiddleware } from './auth/middleware.js';
@@ -39,6 +40,7 @@ export function createApp({ db, config, features, ai, webApp }) {
   app.use('/api/matches', createMatchRouter({ auth, features }));
   app.use('/api/matches', createPredictionRouter({ db, auth, features }));
   app.use('/api/matches', createAskRouter({ auth, features }));
+  app.use('/api/matches', createAlertRouter({ features }));
   app.use('/api/matches', createChatRouter({
     db, auth, features, moderate: createModerator({ ai }),
   }));

@@ -35,8 +35,10 @@ export function createAi({ models, now = Date.now }) {
 
   // `patienceMs` is how long to wait for one model before also asking the next.
   // Background work can be patient. When a fan is waiting, it should be short.
+  // `forWriting` is for text that should sound good: better writers go first, and
+  // a higher temperature gives more varied answers.
   async function askForJson({
-    purpose, instructions, input, schema, timeoutMs = 10_000, patienceMs = 2000,
+    purpose, instructions, input, schema, timeoutMs = 10_000, patienceMs = 2000, forWriting = false,
   }) {
     startNewDayIfNeeded();
     if (models.length === 0) throw new AiUnavailable('no API key');
@@ -45,7 +47,9 @@ export function createAi({ models, now = Date.now }) {
     const ready = models.filter((model) => now() >= pauses.get(model).until);
     if (ready.length === 0) throw new AiUnavailable('every model is paused after errors');
     usedToday.set(purpose, used + 1);
-    return race(ready, { instructions, input, schema }, timeoutMs, patienceMs);
+    if (forWriting) ready.sort((a, b) => Number(b.writesWell) - Number(a.writesWell));
+    const temperature = forWriting ? 0.9 : 0.2;
+    return race(ready, { instructions, input, schema, temperature }, timeoutMs, patienceMs);
   }
 
   // Asks the first model. If it fails, or is still thinking when our patience

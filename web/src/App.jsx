@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { AccountDialog } from './account/AccountDialog.jsx';
 import { useAccount } from './account/use-account.js';
+import { useAlerts } from './alerts/use-alerts.js';
 import { Ask } from './ask/Ask.jsx';
 import { useAsk } from './ask/use-ask.js';
 import { InningsSummary } from './ask/InningsSummary.jsx';
@@ -34,6 +35,7 @@ export function App() {
   const [view, feedRef] = useMatch('demo', onOtherMessage);
   const chat = useChat('demo', view.connection);
   const summary = useSummary('demo');
+  const alerts = useAlerts('demo', view.state?.round);
   const ask = useAsk('demo');
   listeners.current = [game.onMessage, chat.onMessage, summary.onMessage];
   const [accountReason, setAccountReason] = useState(null); // null while closed
@@ -55,9 +57,11 @@ export function App() {
     <div className="app">
       <Header
         connection={view.phase === 'ready' ? view.connection : null}
+        alerts={alerts}
         user={account.user}
         onAccount={() => setAccountReason('')}
       />
+      {alerts.message && <p className="toast" role="status">{alerts.message}</p>}
       {view.phase === 'loading' && <Loading />}
       {view.phase === 'failed' && (
         <LoadFailed message={view.error} onRetry={() => feedRef.current.retry()} />

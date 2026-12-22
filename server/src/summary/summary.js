@@ -49,7 +49,7 @@ export function createSummaries({ db, ai, runner, ask, broadcast, countFans }) {
     factsFor.delete(key);
     try {
       const { summary, highlights } = await ai.askForJson({
-        purpose: 'summary', instructions: INSTRUCTIONS, input: facts, schema: SCHEMA, timeoutMs: 20_000, patienceMs: 5000,
+        purpose: 'summary', instructions: INSTRUCTIONS, input: facts, schema: SCHEMA, timeoutMs: 20_000, patienceMs: 5000, forWriting: true,
       });
       const isComplete = typeof summary === 'string' && Array.isArray(highlights) && highlights.length === 3;
       if (!isComplete || ![summary, ...highlights].every((text) => isSupported(text, facts, names))) {

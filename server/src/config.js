@@ -24,6 +24,8 @@ export function loadConfig(env = process.env) {
     jwtSecret: env.JWT_SECRET || randomBytes(48).toString('base64url'),
     databaseUrl: env.DATABASE_URL || null,
     databaseCaCert: env.DATABASE_CA_CERT?.replaceAll('\\n', '\n') || null,
+    // Render sets this by itself. Notification services want to know who we are.
+    siteUrl: env.RENDER_EXTERNAL_URL || 'https://krikbuzz-live.example',
     // Without a key the app still runs, with simpler versions of the AI features.
     ai: {
       geminiKey: env.GEMINI_API_KEY || null,

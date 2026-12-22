@@ -12,3 +12,9 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 );
+
+// Lets the app open without a connection and show notifications. Only in the
+// built version, because in development it would keep serving old files.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {}); // the app works without it
+}

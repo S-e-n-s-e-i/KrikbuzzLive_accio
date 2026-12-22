@@ -10,12 +10,14 @@ const SILENCE_LIMIT_MS = 10_000; // a ball comes every 2.5 s, so this means trou
 const MAX_RETRY_MS = 10_000;
 const CATCH_UP_FROM = 3; // fewer missed balls than this are simply shown
 const TOO_MANY_TO_REPLAY = 60;
+const SLOW_LOAD_MS = 4000;
 
 export function createMatchFeed({
   matchId, onChange, callApi, openSocket,
   isHidden = () => false,
   skipReplays = () => false,
   onOtherMessage = () => {}, // anything that is not a ball, such as a leaderboard
+  savedCopy = { read: () => null, write: () => {} }, // the match, kept on this device
 }) {
   let phase = 'loading'; // loading | ready | failed
   let connection = 'connecting'; // connecting | live | reconnecting | offline
@@ -27,6 +29,7 @@ export function createMatchFeed({
   let lastReceived = 0;
   let catchUp = null; // { total, paceMs, balls, runs, wickets } while replaying
   let recap = null; // the same totals, once the replay is over
+  let savedAt = null; // set while the screen shows the copy kept on this device
 
   let socket = null;
   let failedAttempts = 0;
@@ -38,7 +41,7 @@ export function createMatchFeed({
   function notify() {
     if (stopped) return;
     onChange({
-      phase, connection, error, match, state, recap,
+      phase, connection, error, match, state, recap, savedAt,
       balls: shown,
       latestBall: shown.at(-1) ?? null,
       catchUp: catchUp && { total: catchUp.total, remaining: queue.length },
@@ -53,27 +56,57 @@ export function createMatchFeed({
     disconnect();
     if (phase !== 'ready') phase = 'loading';
     notify();
+    // A server that is waking up can take a minute. Show the saved match meanwhile.
+    const slowTimer = setTimeout(showSavedCopy, SLOW_LOAD_MS);
     try {
       const [matchData, ballData] = await Promise.all([
         callApi(`/matches/${matchId}`),
         callApi(`/matches/${matchId}/balls?since=0`),
       ]);
-      match = matchData.match;
-      state = newMatchState(match, ballData.balls[0]?.round ?? 1);
-      shown = [];
-      queue = [];
-      catchUp = null;
-      ballData.balls.forEach(show);
-      lastReceived = shown.at(-1)?.seq ?? 0;
-      phase = 'ready';
-      error = null;
+      startFrom(matchData.match, ballData.balls);
+      savedAt = null;
     } catch (cause) {
-      phase = 'failed';
-      error = cause.message;
-      return notify();
+      if (phase !== 'ready' && !showSavedCopy()) {
+        phase = 'failed';
+        error = cause.message;
+        return notify();
+      }
+      // We have a match on screen, so treat this like any lost connection.
+      return reconnectLater();
+    } finally {
+      clearTimeout(slowTimer);
     }
     notify();
     connect();
+  }
+
+  function startFrom(newMatch, balls) {
+    match = newMatch;
+    state = newMatchState(match, balls[0]?.round ?? 1);
+    shown = [];
+    queue = [];
+    catchUp = null;
+    balls.forEach(show);
+    lastReceived = shown.at(-1)?.seq ?? 0;
+    phase = 'ready';
+    error = null;
+  }
+
+  // ---- The copy on this device ----
+
+  function showSavedCopy() {
+    const copy = phase === 'ready' ? null : savedCopy.read();
+    if (!copy) return false;
+    startFrom(copy.match, copy.balls);
+    savedAt = copy.savedAt;
+    notify();
+    return true;
+  }
+
+  function saveCopy() {
+    if (phase !== 'ready' || savedAt || shown.length === 0) return;
+    const balls = shown.filter((ball) => ball.round === state.round);
+    savedCopy.write({ match, balls, savedAt: Date.now() });
   }
 
   // ---- Connection ----
@@ -88,6 +121,7 @@ export function createMatchFeed({
     current.onopen = () => {
       failedAttempts = 0;
       connection = 'live';
+      savedAt = null;
       notify();
     };
     current.onmessage = (event) => {
@@ -130,7 +164,8 @@ export function createMatchFeed({
   // ---- Balls ----
 
   function receive(ball) {
-    if (ball.seq <= lastReceived) return; // already have it
+    // Already have it, unless the server has started a new count.
+    if (ball.seq <= lastReceived) return ball.round < state.round ? void load() : undefined;
     // A jump means we were away longer than the server keeps balls: start fresh.
     if (ball.seq !== lastReceived + 1) return void load();
     lastReceived = ball.seq;
@@ -162,6 +197,7 @@ export function createMatchFeed({
     show(queue.shift());
     if (catchUp && queue.length === 0) finishCatchUp();
     if (queue.length > 0) showTimer = setTimeout(showNext, catchUp?.paceMs ?? 300);
+    else if (shown.at(-1).score.legalBalls % 6 === 0) saveCopy(); // after every over
     notify();
   }
 
@@ -198,6 +234,7 @@ export function createMatchFeed({
     start: load,
     retry: load,
     skipToLive,
+    saveCopy,
     dismissRecap() {
       recap = null;
       notify();
@@ -213,6 +250,7 @@ export function createMatchFeed({
         connection = 'reconnecting';
         connect();
       } else {
+        saveCopy();
         disconnect();
         connection = 'offline';
       }

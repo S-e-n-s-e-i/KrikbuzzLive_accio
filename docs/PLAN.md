@@ -13,7 +13,7 @@ Each module ends with passing tests and something that works on the live link, b
 | 5 | Predictions and leaderboard | M4 | 15 | Done |
 | 6 | Fan chat, rate limit, moderation | M5 | 10 | Done |
 | 7 | AI commentary, Ask the match, innings summary | M6, G2 | 18 | Done |
-| 8 | Offline scorecard, wicket notifications, voice | Bonus | up to 30 | 25 Dec |
+| 8 | Offline scorecard, wicket notifications, voice | Bonus | up to 30 | Done |
 | 9 | Two instances with Redis | G1 | part of 15 | 25 Dec |
 |  | Polish, full test on the live link, **submit by evening** |  |  | 26 Dec |
 

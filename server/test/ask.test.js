@@ -103,6 +103,23 @@ test('an invented number never reaches the fan, who gets the real facts instead'
   assert.equal(body.by, 'scorecard');
 });
 
+test('the AI may not decide by itself who has the most of something', async () => {
+  answers.ask = ({ facts }) => {
+    const bowler = facts.find(({ id }) => id.startsWith('innings1_bowler_'));
+    return { canAnswer: true, answer: `${bowler.text.split(' (')[0]} was the best of the lot.`, factIds: [bowler.id] };
+  };
+  const { body } = await ask('who impressed with the ball?');
+  assert.equal(body.by, 'scorecard');
+  assert.ok(!body.answer.includes('best of the lot'));
+
+  const { rows } = await api.db.query(
+    `SELECT bowler, count(*)::int AS dots FROM balls
+     WHERE round = 1 AND runs_bat + extras = 0 GROUP BY bowler ORDER BY dots DESC LIMIT 1`,
+  );
+  const fact = api.ask.getFacts().find(({ id }) => id === 'most_dot_balls').text;
+  assert.ok(fact.includes(rows[0].bowler) && fact.endsWith(`: ${rows[0].dots}.`), fact);
+});
+
 test('what the data cannot answer is refused', async () => {
   answers.ask = () => ({ canAnswer: false, answer: '', factIds: [] });
   assert.equal((await ask('What is the weather in Kochi?')).body.answer, CANNOT_ANSWER);
@@ -197,6 +214,7 @@ test('every ball the simulator can bowl has a situation, and lines are checked a
   assert.ok(isGoodLine('{batter} pulls {bowler} away for four!', four));
   assert.ok(!isGoodLine('{batter} pulls {bowler} away for six!', four));
   assert.ok(!isGoodLine('{fielder} can only watch {batter}.', four));
+  assert.ok(!isGoodLine('{batter} plays a pull, four, off {bowler}.', four), 'a list, not commentary');
   assert.ok(!isGoodLine('Kohli would be proud of that from {batter}.', four));
 });
 

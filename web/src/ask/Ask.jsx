@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { speak, stopSpeaking, useVoice } from './use-voice.js';
 
 const SUGGESTIONS = [
   'Who is the top scorer?',
@@ -13,13 +14,16 @@ export function Ask({ ask, withLogin }) {
   const listRef = useRef(null);
   useEffect(() => { listRef.current.scrollTop = listRef.current.scrollHeight; }, [exchanges]);
 
-  function submit(text) {
+  function submit(text, { isSpoken = false } = {}) {
     if (!text.trim() || isWaiting) return;
-    withLogin('Log in to ask about the match.', (token) => {
+    stopSpeaking();
+    withLogin('Log in to ask about the match.', async (token) => {
       setQuestion('');
-      send(text.trim(), token);
+      const answer = await send(text.trim(), token);
+      if (isSpoken && answer) speak(answer); // a spoken question gets a spoken answer
     });
   }
+  const voice = useVoice({ onHeard: (words) => submit(words, { isSpoken: true }) });
 
   return (
     <div className="chat">
@@ -39,17 +43,34 @@ export function Ask({ ask, withLogin }) {
         {exchanges.map((exchange) => <Exchange key={exchange.id} exchange={exchange} />)}
       </div>
       <form className="chat-form" onSubmit={(event) => { event.preventDefault(); submit(question); }}>
+        {voice.problem && <p className="form-error" role="alert">{voice.problem}</p>}
         <div>
           <label className="sr-only" htmlFor="ask-text">Question</label>
           <input
             id="ask-text"
-            value={question}
+            value={voice.isListening ? voice.heard : question}
+            readOnly={voice.isListening}
             maxLength={200}
-            placeholder="How many runs has Tharakan scored?"
+            placeholder={voice.isListening ? 'Listening. Ask your question' : 'Ask about the match'}
             autoComplete="off"
             enterKeyHint="send"
             onChange={(event) => setQuestion(event.target.value)}
           />
+          {voice.canListen && (
+            <button
+              type="button"
+              className="mic"
+              aria-pressed={voice.isListening}
+              aria-label="Ask by speaking"
+              title="Ask by speaking"
+              disabled={isWaiting}
+              onClick={voice.listen}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" />
+              </svg>
+            </button>
+          )}
           <button type="submit" className="main-button" disabled={isWaiting || !question.trim()}>Ask</button>
         </div>
       </form>

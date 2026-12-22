@@ -130,11 +130,12 @@ test('the word filter sees through disguises but leaves cricket talk alone', () 
   for (const text of [
     'FUCK this', 'f u c k', 'f.u.c.k', 'fuuuuuck', 'b1tch', 'You are such a loser', 'u r stupid',
     'I will kill you', 'we will murder your family', 'kys', 'abe chutiye', 'you absolute moron',
+    'Bosadi', 'bhosdike', 'bsdk bhosadi',
   ]) assert.ok(isClearlyAbusive(text), text);
   for (const text of [
     'Kill the chase', 'He killed that ball', 'What a stupid shot', 'Scunthorpe', 'classic', 'assassin',
     'Bastion of spin', 'This suspense is killing me', 'I will watch you bat all day', 'S I X',
-    'You are the best', 'Peacock', 'Dickson to bowl', 'Beat them all', 'Did you see that rubbish shot',
+    'You are the best', 'Peacock', 'Dickson to bowl', 'Boss, I said so', 'The board is full', 'Beat them all', 'Did you see that rubbish shot',
   ]) assert.ok(!isClearlyAbusive(text), text);
 });
 

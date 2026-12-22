@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { callApi } from '../api.js';
 import { isMotionOn } from '../motion.js';
 import { createMatchFeed } from './match-feed.js';
+import { createSavedCopy } from './saved-copy.js';
 
 function openSocket(matchId, since) {
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
@@ -24,13 +25,17 @@ export function useMatch(matchId, onOtherMessage) {
       isHidden: () => document.hidden,
       skipReplays: () => !isMotionOn(),
       onOtherMessage,
+      savedCopy: createSavedCopy(matchId),
     });
     feedRef.current = feed;
     feed.start();
 
     const goOnline = () => feed.setOnline(true);
     const goOffline = () => feed.setOnline(false);
-    const onVisible = () => { if (!document.hidden) feed.resume(); };
+    const onVisible = () => {
+      if (document.hidden) feed.saveCopy(); // the page may be closed next
+      else feed.resume();
+    };
     window.addEventListener('online', goOnline);
     window.addEventListener('offline', goOffline);
     document.addEventListener('visibilitychange', onVisible);
