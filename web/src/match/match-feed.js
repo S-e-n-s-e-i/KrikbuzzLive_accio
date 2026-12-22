@@ -14,7 +14,8 @@ const TOO_MANY_TO_REPLAY = 60;
 export function createMatchFeed({
   matchId, onChange, callApi, openSocket,
   isHidden = () => false,
-  skipReplays = false,
+  skipReplays = () => false,
+  onOtherMessage = () => {}, // anything that is not a ball, such as a leaderboard
 }) {
   let phase = 'loading'; // loading | ready | failed
   let connection = 'connecting'; // connecting | live | reconnecting | offline
@@ -93,6 +94,7 @@ export function createMatchFeed({
       watchForSilence();
       const message = JSON.parse(event.data);
       if (message.type === 'ball') receive(message);
+      else onOtherMessage(message);
     };
     current.onclose = () => {
       if (socket === current) reconnectLater();
@@ -146,7 +148,7 @@ export function createMatchFeed({
       const paceMs = Math.min(700, Math.max(130, 7000 / queue.length));
       catchUp = { total: queue.length, paceMs, balls: 0, runs: 0, wickets: 0 };
       recap = null;
-      if (skipReplays || queue.length > TOO_MANY_TO_REPLAY) return skipToLive();
+      if (skipReplays() || queue.length > TOO_MANY_TO_REPLAY) return skipToLive();
     }
     show(queue.shift());
     if (catchUp && queue.length === 0) finishCatchUp();

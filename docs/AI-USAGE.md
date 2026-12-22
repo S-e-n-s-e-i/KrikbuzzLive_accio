@@ -7,6 +7,7 @@ The rules allow any AI tool and ask for an explanation of where and why. This lo
 | Architecture and plan | Claude proposed the stack, the module order and the design decisions | Compared with the brief's checklist and the rules page |
 | Accounts, match engine, realtime hub | Claude wrote the code and tests | Automated tests, plus runs against a real Postgres database |
 | Match screen | Claude proposed the design and wrote the code | Tests, screenshots at five screen sizes, an accessibility checker, and a real loss of signal in a browser |
+| Predictions, leaderboard, computer opponent | Claude wrote the code and tests | Tests for late, double and simultaneous predictions, two servers, and a crash before points were given |
 
 ## Problems found by testing, and the fixes
 
@@ -15,8 +16,10 @@ The rules allow any AI tool and ask for an explanation of where and why. This lo
 - **Two servers running one match re-read about 500 balls after every clash.** They now fetch only the balls they are missing.
 
 - **Two scoreboard plates overlapped on very small phones.** Found in a screenshot at 320 pixels wide. Those screens now use smaller plates.
+- **Animations did not play on one laptop.** Windows had them switched off, and the app followed that setting silently. It still does, but now shows a "Play animations" button.
 - **The development server restarted itself forever.** Vite wrote a temporary file, which Node's file watcher took for a code change. Vite now reads its settings directly.
 
 ## Where AI is deliberately not used
 
+- **The computer opponent and the winner forecast.** They count results from hundreds of simulated games. The numbers can be explained and repeated, which a language model's guess cannot.
 - **Scoring.** Runs, wickets and overs come from ordinary code with tests. A language model can be wrong about arithmetic, and a scoreboard cannot.

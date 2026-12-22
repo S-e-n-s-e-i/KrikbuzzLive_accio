@@ -1,10 +1,12 @@
 import { currentInnings, formatOvers } from '../../../shared/rules.js';
 import { bowlerToBatter, describeBall, lastName, toneOf } from '../match/describe-ball.js';
+import { useMotion } from '../motion.js';
 import { BATTER, BOUNDARY, shotLine, shotPath } from '../match/ground-geometry.js';
 
 const STRIPES = Array.from({ length: 14 }, (_, index) => -BOUNDARY + index * 10);
 
 export function Ground({ state, balls, latestBall }) {
+  const motion = useMotion();
   const innings = currentInnings(state);
   const isFreshInnings = latestBall?.innings !== state.innings.length;
   const batterOnShow = latestBall && !isFreshInnings ? latestBall.batter : innings.striker;
@@ -40,6 +42,11 @@ export function Ground({ state, balls, latestBall }) {
           {/* A new key for each ball makes React redraw it, which restarts the animation. */}
           {latestBall && !isFreshInnings && <LatestShot key={-latestBall.seq} ball={latestBall} />}
         </svg>
+        {motion.canChoose && (
+          <button type="button" className="motion-button" onClick={motion.toggle}>
+            {motion.isOn ? 'Stop animations' : 'Play animations'}
+          </button>
+        )}
         <Batters innings={innings} />
         <Bowler innings={innings} latestBall={latestBall} />
       </div>

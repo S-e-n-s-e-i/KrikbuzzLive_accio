@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { scorecardOf } from '../../../shared/rules.js';
 import { describeDismissal, formatScore } from '../match/describe-ball.js';
+import { Forecast } from '../predictions/Forecast.jsx';
 
-export function Scorecard({ state }) {
+export function Scorecard({ state, forecast }) {
   const card = scorecardOf(state);
   // null means "follow the match", so the card moves on when the innings does.
   const [chosen, setChosen] = useState(null);
@@ -11,8 +12,9 @@ export function Scorecard({ state }) {
 
   return (
     <div className="scorecard">
+      {forecast && <Forecast forecast={forecast} />}
       {card.length > 1 && (
-        <div className="innings-switch" role="group" aria-label="Choose innings">
+        <div className="switch-pair" role="group" aria-label="Choose innings">
           {card.map((entry, position) => (
             <button
               type="button"

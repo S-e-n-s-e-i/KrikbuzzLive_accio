@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { callApi } from '../api.js';
+import { isMotionOn } from '../motion.js';
 import { createMatchFeed } from './match-feed.js';
 
 function openSocket(matchId, since) {
@@ -8,8 +9,9 @@ function openSocket(matchId, since) {
 }
 
 // Connects the match feed to React. Returns the latest snapshot and the feed's
-// controls (retry, skipToLive, dismissRecap).
-export function useMatch(matchId) {
+// controls (retry, skipToLive, dismissRecap). `onOtherMessage` must stay the same
+// function between redraws, or the connection would restart every time.
+export function useMatch(matchId, onOtherMessage) {
   const [snapshot, setSnapshot] = useState({ phase: 'loading', connection: 'connecting' });
   const feedRef = useRef(null);
 
@@ -20,7 +22,8 @@ export function useMatch(matchId) {
       onChange: setSnapshot,
       openSocket: (since) => openSocket(matchId, since),
       isHidden: () => document.hidden,
-      skipReplays: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      skipReplays: () => !isMotionOn(),
+      onOtherMessage,
     });
     feedRef.current = feed;
     feed.start();
@@ -39,7 +42,7 @@ export function useMatch(matchId) {
       window.removeEventListener('offline', goOffline);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [matchId]);
+  }, [matchId, onOtherMessage]);
 
   return [snapshot, feedRef];
 }

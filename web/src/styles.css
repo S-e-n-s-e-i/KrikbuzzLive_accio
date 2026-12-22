@@ -66,7 +66,7 @@ abbr { text-decoration: none; }
   border-bottom: 4px solid var(--board-edge);
 }
 .board-team { font-size: 1.25rem; font-weight: 700; font-stretch: 84%; line-height: 1.2; }
-.board-line { margin-top: 0.45rem; font-size: 1rem; color: #e3ede6; font-variant-numeric: tabular-nums; }
+.board-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-top: 0.45rem; font-size: 1rem; color: #e3ede6; font-variant-numeric: tabular-nums; }
 .board-plates { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 0.35rem; }
 .plate-group { --plate-width: 1.7rem; --plate-height: 2.35rem; --plate-text: 2rem; }
 .plate-group-large { --plate-width: 3.05rem; --plate-height: 4.1rem; --plate-text: 3.7rem; }
@@ -175,7 +175,7 @@ abbr { text-decoration: none; }
 .mark-boundary { background: var(--willow); }
 .mark-wicket { background: var(--leather); color: #fff; }
 
-.tab-list { display: flex; border-bottom: 1px solid var(--rule); padding: 0 1rem; gap: 1.5rem;
+.tab-list { display: flex; border-bottom: 1px solid var(--rule); padding: 0 1rem; gap: 1.35rem;
   position: sticky; top: 0; background: var(--paper); z-index: 1; }
 .tab-list button {
   min-height: 2.9rem; padding: 0; border: 0; border-bottom: 3px solid transparent;
@@ -199,12 +199,12 @@ abbr { text-decoration: none; }
 .empty { padding: 2rem 1rem; }
 
 .scorecard { padding: 0.75rem 1rem 2rem; }
-.innings-switch { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 0.75rem; }
-.innings-switch button {
+.switch-pair { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 0.75rem; }
+.switch-pair button {
   min-height: 2.9rem; padding: 0.3rem 0.5rem; border: 1px solid var(--board); background: none; line-height: 1.2;
 }
-.innings-switch button + button { border-left: 0; }
-.innings-switch button[aria-pressed='true'] { background: var(--board); color: #fff; }
+.switch-pair button + button { border-left: 0; }
+.switch-pair button[aria-pressed='true'] { background: var(--board); color: #fff; }
 table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-variant-numeric: tabular-nums; }
 caption { padding: 0.35rem 0; text-align: left; font-weight: 700; font-size: 1.1rem; }
 th, td { padding: 0.45rem 0 0.45rem 0.6rem; text-align: right; font-weight: 400; vertical-align: top;
@@ -217,6 +217,46 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
 .main-number, .total th { font-weight: 700; }
 .fall h3 { font-size: 1.1rem; }
 .fall li { padding: 0.35rem 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+
+/* ---- Predictions ---- */
+.predict { padding: 0.75rem 1rem 0.85rem; background: #eef3ee; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.predict-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.predict-head h2 { font-size: 1.1rem; font-weight: 700; }
+.predict-head p { font-size: 0.95rem; color: var(--ink-soft); }
+.predict-buttons { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 0.5rem; }
+.predict-buttons button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 3.6rem; padding: 0.3rem; border: 2px solid var(--board); background: var(--paper);
+  font-weight: 700; font-size: 1.1rem; line-height: 1.2;
+}
+.predict-buttons button + button { margin-left: -2px; }
+.predict-buttons button:disabled { opacity: 1; color: var(--ink-soft); }
+.predict-buttons button[aria-pressed='true'] { background: var(--board); color: #fff; }
+.predict-who { font-size: 0.85rem; font-weight: 400; }
+.predict-who:empty { display: none; }
+.predict-result { margin-top: 0.6rem; }
+.over-pick { display: block; font-size: 0.9rem; color: var(--ink-soft); text-align: right; }
+
+.leaderboard { padding: 0.75rem 1rem 2rem; }
+.leaderboard .empty { padding: 1rem 0; }
+.rank { display: inline-block; min-width: 1.6rem; color: var(--ink-soft); }
+.tag { margin-left: 0.5rem; padding: 0.1rem 0.4rem; border: 1px solid #8a988f; font-size: 0.85rem; font-weight: 400; white-space: nowrap; }
+.me { background: #eef3ee; }
+.me th { font-weight: 700; }
+
+.forecast { margin-bottom: 1.25rem; }
+.forecast h3 { font-size: 1.1rem; }
+.forecast-bar { display: flex; gap: 2px; height: 0.9rem; margin: 0.4rem 0; }
+.forecast-bar span { flex-basis: 0; background: var(--board); }
+.forecast-bar span + span { background: #7fa891; }
+.forecast dl { display: flex; justify-content: space-between; margin: 0; }
+.forecast dl > div:last-child { text-align: right; }
+.forecast dd { margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+
+.motion-button {
+  position: absolute; top: 0.4rem; right: 0.5rem; min-height: 2.5rem; padding: 0 0.6rem;
+  border: 0; background: var(--board-edge); font-size: 0.9rem; font-weight: 600;
+}
 
 /* ---- Buttons, forms, dialog ---- */
 .main-button {
@@ -233,6 +273,7 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
 .dialog { width: min(24rem, calc(100vw - 2rem)); padding: 1.25rem; border: 0; color: var(--ink); }
 .dialog::backdrop { background: rgb(15 40 32 / 0.7); }
 .dialog h2 { font-size: 1.5rem; font-stretch: 84%; margin-bottom: 0.75rem; }
+.dialog-reason { margin-bottom: 0.9rem; }
 .dialog label { display: block; margin-bottom: 0.9rem; font-weight: 600; }
 .dialog input { display: block; width: 100%; min-height: 2.9rem; margin-top: 0.25rem; padding: 0 0.75rem;
   border: 1px solid #7a8a80; background: #fff; font-weight: 400; }
@@ -264,7 +305,7 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
   .field { display: flex; flex-direction: column; min-height: 0; }
   .board { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 2rem; padding: 0.75rem 1.5rem; }
   .board-team { font-size: 2rem; align-self: end; }
-  .board-line { margin: 0; align-self: start; font-size: 1.15rem; }
+  .board-line { flex-direction: column; margin: 0; align-self: start; font-size: 1.15rem; }
   .board-plates { grid-column: 2; grid-row: 1 / span 2; gap: 2rem; margin: 0; }
   .ground { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .ground-view { flex: 1; min-height: 0; }
@@ -276,6 +317,7 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
   .book { overflow-y: auto; min-height: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+/* Set in motion.js, from the device's own setting. */
+[data-motion='off'] *, [data-motion='off'] *::before, [data-motion='off'] *::after {
+  animation: none !important; transition: none !important;
 }

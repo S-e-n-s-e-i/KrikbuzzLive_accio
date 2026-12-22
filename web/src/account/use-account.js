@@ -30,6 +30,7 @@ export function useAccount() {
     const { token, user } = await callApi(path, { method: 'POST', body: details });
     storage.write(token);
     setSession({ token, user });
+    return token;
   }
 
   return {

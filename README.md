@@ -4,7 +4,7 @@ A real-time cricket match centre: ball-by-ball scores, over predictions, fan cha
 
 **Live:** https://krikbuzz-live-j32u.onrender.com
 
-**Status:** accounts, the always-live demo match, realtime updates and the live match screen are done. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+**Status:** accounts, the always-live demo match, realtime updates, the live match screen, predictions and the leaderboard are done. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
 ## Run it
 
@@ -53,13 +53,20 @@ Send JSON. Routes marked "logged in" need an `Authorization: Bearer <token>` hea
 | `GET /api/matches/:id` | anyone | `{ match }` |
 | `GET /api/matches/:id/balls?since=<seq>` | anyone | `{ balls: [...] }`, every stored ball after `seq`, in order |
 | `GET /api/matches/:id/scorecard` | anyone | batting, bowling, extras and fall of wickets for each innings |
+| `POST /api/matches/:id/predictions` `{innings, over, bucket}` | logged in | 201 `{ prediction }`, 409 if the over has started or you already predicted it |
+| `GET /api/matches/:id/predictions` | logged in | your predictions in this match, and the computer's for overs you have predicted or that have started |
+| `GET /api/matches/:id/leaderboard` | anyone | `{ leaderboard: [...] }`, all-time totals. Add `?scope=match` for the match being played |
 | `POST /api/matches/:id/simulate` `{balls?, outcome?}` | admin | bowls 1 to 30 extra balls now, optionally forcing an outcome such as `"wicket"` |
+
+### Predictions
+
+`bucket` is `"0-5"`, `"6-10"` or `"11+"`. `over` counts from 0, like the `over` in a ball, so while balls show `"over": 3` you can predict over `4` or later. The right bucket earns 10 points, the one next to it 3. If an innings ends partway through an over, the runs made so far count. If the over is never bowled, nobody gets points.
 
 ### Realtime
 
 Connect to `/ws?matchId=<id>&since=<seq>`. You receive every ball after `seq`, in order, and then each new ball as it is bowled. Leave out `since` to get only new balls. No login is needed to watch.
 
-Every message is JSON with a `type`. Balls have `"type": "ball"`. Ignore types you do not know, because more will be added. An unknown match is refused with 404, and a bad `since` with 400.
+Every message is JSON with a `type`. Balls have `"type": "ball"`. `leaderboard` arrives when an over ends, and `forecast` when an over ends or a wicket falls. Ignore types you do not know, because more will be added. An unknown match is refused with 404, and a bad `since` with 400.
 
 ### A ball
 
@@ -79,5 +86,8 @@ Every message is JSON with a `type`. Balls have `"type": "ball"`. Ignore types y
 - **Missed balls are replayed from memory**, and in the same step that adds the fan to the live list, so no ball can fall between the two.
 - **Fans who are too slow or have gone silent are disconnected.** They lose nothing, because they reconnect with their last `seq`.
 - **Password hashing takes turns**, so a rush of sign-ups cannot delay a live ball.
+- **The database decides whether a prediction is in time.** The check for a started over and the insert are one SQL statement, so no ball can slip in between. The primary key allows one prediction per fan per over.
+- **Points are given once, whatever happens.** Settling only touches predictions not settled yet, so two servers cannot pay twice, and overs missed during a crash are settled at the next start.
+- **The computer opponent uses no AI model.** It plays out the next over 200 times with the match simulator and picks the bucket worth the most points. The winner forecast works the same way.
 - **The demo match loops, and `seq` never restarts.** Only the current and previous playings are kept, because the match produces about 34,500 balls a day.
 - **The login limiter lives in memory.** It resets on restart, and each server instance counts separately. That is acceptable for one instance and would move to Redis with several.

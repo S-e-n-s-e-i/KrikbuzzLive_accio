@@ -6,33 +6,33 @@ import { OUTCOMES } from './simulator.js';
 
 const MAX_BALLS_PER_REQUEST = 30;
 
-// `runners` is a Map from match id to its runner.
-export function createMatchRouter({ auth, runners }) {
+// `features` is a Map from match id to { runner, game, computer }.
+export function createMatchRouter({ auth, features }) {
   const router = Router();
 
   // Runs before every route below that has :id in its path.
   router.param('id', (req, res, next, id) => {
-    req.runner = runners.get(id);
-    if (!req.runner) throw new HttpError(404, 'Match not found');
+    req.feature = features.get(id);
+    if (!req.feature) throw new HttpError(404, 'Match not found');
     next();
   });
 
   router.get('/', (req, res) => {
-    res.json({ matches: [...runners.values()].map(summarise) });
+    res.json({ matches: [...features.values()].map(summarise) });
   });
 
   router.get('/:id', (req, res) => {
-    res.json({ match: summarise(req.runner) });
+    res.json({ match: summarise(req.feature) });
   });
 
   router.get('/:id/scorecard', (req, res) => {
-    const state = req.runner.getState();
+    const state = req.feature.runner.getState();
     res.json({ round: state.round, result: state.result, innings: scorecardOf(state) });
   });
 
   router.get('/:id/balls', (req, res) => {
     const since = parseSince(req.query.since ?? '0');
-    res.json({ balls: req.runner.getBallsSince(since) });
+    res.json({ balls: req.feature.runner.getBallsSince(since) });
   });
 
   // Bowls extra balls right away. Body: { balls: 1 to 30, outcome: "wicket" },
@@ -47,7 +47,7 @@ export function createMatchRouter({ auth, runners }) {
     }
     const balls = [];
     for (let i = 0; i < count; i += 1) {
-      const ball = await req.runner.bowl(outcome);
+      const ball = await req.feature.runner.bowl(outcome);
       if (ball) balls.push(ball);
     }
     res.json({ balls });
@@ -56,8 +56,9 @@ export function createMatchRouter({ auth, runners }) {
   return router;
 }
 
-function summarise({ match, getState, getLastSeq }) {
-  const state = getState();
+function summarise({ runner, computer }) {
+  const { match } = runner;
+  const state = runner.getState();
   return {
     id: match.id,
     title: match.title,
@@ -69,7 +70,8 @@ function summarise({ match, getState, getLastSeq }) {
       players: players.map((player) => ({ name: player.name })), // in batting order
     })),
     round: state.round,
-    lastSeq: getLastSeq(),
+    lastSeq: runner.getLastSeq(),
     score: scoreOf(state),
+    forecast: computer.getForecast(), // who will probably win
   };
 }

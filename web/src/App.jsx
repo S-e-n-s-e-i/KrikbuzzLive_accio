@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AccountDialog } from './account/AccountDialog.jsx';
 import { useAccount } from './account/use-account.js';
 import { AdminControls } from './components/AdminControls.jsx';
@@ -13,37 +13,58 @@ import { Scorecard } from './components/Scorecard.jsx';
 import { Tabs } from './components/Tabs.jsx';
 import { LoadFailed, Loading } from './components/LoadStates.jsx';
 import { useMatch } from './match/use-match.js';
+import { Leaderboard } from './predictions/Leaderboard.jsx';
+import { PredictBar } from './predictions/PredictBar.jsx';
+import { useGame } from './predictions/use-game.js';
 
 export function App() {
-  const [view, feedRef] = useMatch('demo');
   const account = useAccount();
-  const [isAccountOpen, setAccountOpen] = useState(false);
+  const game = useGame('demo', account.token);
+  const [view, feedRef] = useMatch('demo', game.onMessage);
+  const [accountReason, setAccountReason] = useState(null); // null while closed
+  const afterLogin = useRef(null);
+
+  // Runs `action` with the fan's token. A fan who is not logged in is asked to
+  // first, and then the action continues, so the tap they made is not wasted.
+  function withLogin(reason, action) {
+    if (account.token) return action(account.token);
+    afterLogin.current = action;
+    setAccountReason(reason);
+  }
+  function closeAccount() {
+    afterLogin.current = null;
+    setAccountReason(null);
+  }
 
   return (
     <div className="app">
       <Header
         connection={view.phase === 'ready' ? view.connection : null}
         user={account.user}
-        onAccount={() => setAccountOpen(true)}
+        onAccount={() => setAccountReason('')}
       />
       {view.phase === 'loading' && <Loading />}
       {view.phase === 'failed' && (
         <LoadFailed message={view.error} onRetry={() => feedRef.current.retry()} />
       )}
       {view.phase === 'ready' && (
-        <Match view={view} feedRef={feedRef} account={account} />
+        <Match view={view} feedRef={feedRef} account={account} game={game} withLogin={withLogin} />
       )}
       <AccountDialog
-        isOpen={isAccountOpen}
+        isOpen={accountReason !== null}
+        reason={accountReason}
         account={account}
-        onClose={() => setAccountOpen(false)}
+        onLoggedIn={(token) => afterLogin.current?.(token)}
+        onClose={closeAccount}
       />
     </div>
   );
 }
 
-function Match({ view, feedRef, account }) {
+function Match({ view, feedRef, account, game, withLogin }) {
   const { state, balls, latestBall, match } = view;
+  const latestForecast = game.forecast ?? match.forecast;
+  const forecast = latestForecast?.round === state.round ? latestForecast : null;
   // Balls of the match on screen now, without the previous playing of it.
   const currentBalls = balls.filter((ball) => ball.round === state.round);
 
@@ -51,7 +72,7 @@ function Match({ view, feedRef, account }) {
     <main className="match">
       <h1 className="sr-only">{match.title}, live</h1>
       <section className="field" aria-label="Live score">
-        <Scoreboard state={state} />
+        <Scoreboard state={state} forecast={forecast} />
         <Ground state={state} balls={currentBalls} latestBall={latestBall} />
         <MatchNotice
           view={view}
@@ -61,11 +82,24 @@ function Match({ view, feedRef, account }) {
       </section>
       <section className="book" aria-label="Match details">
         {account.user?.role === 'admin' && <AdminControls token={account.token} />}
-        <OverStrip balls={currentBalls} state={state} />
+        <OverStrip balls={currentBalls} picks={game.picks.mine} />
+        <PredictBar
+          state={state}
+          game={game}
+          onPredict={(over, bucket) => withLogin(
+            'Log in to save your prediction.',
+            (token) => game.predict(over, bucket, token),
+          )}
+        />
         <Tabs
           tabs={[
             { id: 'balls', label: 'Ball by ball', content: <BallFeed balls={currentBalls} /> },
-            { id: 'scorecard', label: 'Scorecard', content: <Scorecard state={state} /> },
+            { id: 'scorecard', label: 'Scorecard', content: <Scorecard state={state} forecast={forecast} /> },
+            {
+              id: 'leaderboard',
+              label: 'Leaderboard',
+              content: <Leaderboard live={game.live} round={state.round} userId={account.user?.id} />,
+            },
           ]}
         />
       </section>

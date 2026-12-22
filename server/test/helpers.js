@@ -3,9 +3,7 @@
 import { createApp } from '../src/app.js';
 import { connectPglite } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
-import { demoMatch } from '../src/match/demo-match.js';
-import { createMatchRunner } from '../src/match/runner.js';
-import { createHub } from '../src/realtime/hub.js';
+import { setUpMatches } from '../src/match/setup.js';
 
 export const JWT_SECRET = 'test-secret-that-is-long-enough-to-use';
 
@@ -13,13 +11,12 @@ export async function startTestServer({ heartbeatMs } = {}) {
   const db = await connectPglite();
   await runMigrations(db);
   // Not started, so balls are bowled only when a test asks for one.
-  const runner = await createMatchRunner({ db, match: demoMatch, random: seededRandom(7) });
-  const runners = new Map([[demoMatch.id, runner]]);
-  const app = createApp({ db, config: { jwtSecret: JWT_SECRET }, runners });
+  const matches = await setUpMatches({ db, random: seededRandom(7), heartbeatMs });
+  const { runner, hub, features } = matches;
+  const app = createApp({ db, config: { jwtSecret: JWT_SECRET }, features });
   const server = await new Promise((resolve) => {
     const listening = app.listen(0, () => resolve(listening));
   });
-  const hub = createHub({ runners, heartbeatMs });
   hub.attach(server);
   const baseUrl = `http://localhost:${server.address().port}`;
 
@@ -39,11 +36,12 @@ export async function startTestServer({ heartbeatMs } = {}) {
     db,
     runner,
     hub,
+    ...features.get('demo'), // game and computer
     wsUrl: baseUrl.replace('http', 'ws'),
     get: (path, options) => request('GET', path, options),
     post: (path, body, options) => request('POST', path, { body, ...options }),
     async stop() {
-      hub.close();
+      await matches.stop();
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
       await db.close();

@@ -168,3 +168,10 @@ test('a failed first load can be retried', async () => {
   assert.equal(view.phase, 'ready');
   assert.equal(view.latestBall, null);
 });
+
+test('messages that are not balls are passed on', async () => {
+  const others = [];
+  await startFeed({ onOtherMessage: (message) => others.push(message) });
+  sockets[0].onmessage({ data: '{"type":"leaderboard","round":1}' });
+  assert.deepEqual(others, [{ type: 'leaderboard', round: 1 }]);
+});

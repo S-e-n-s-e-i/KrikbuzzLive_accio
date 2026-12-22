@@ -1,11 +1,14 @@
 import { formatOvers, scoreOf } from '../../../shared/rules.js';
+import { favouriteOf } from '../predictions/Forecast.jsx';
 
 // Modelled on the painted boards at older Indian grounds, where someone hangs a
 // numbered tin plate on a hook for every digit.
-export function Scoreboard({ state }) {
+export function Scoreboard({ state, forecast }) {
   const score = scoreOf(state);
   const [overs, ballsBowled] = formatOvers(score.legalBalls).split('.');
   const summary = `${score.battingTeam} ${score.runs} for ${score.wickets} after ${score.overs} overs`;
+
+  const favourite = forecast && !score.result && favouriteOf(forecast);
 
   return (
     <div className="board">
@@ -23,7 +26,10 @@ export function Scoreboard({ state }) {
           <span className="plate-label">Overs</span>
         </div>
       </div>
-      <p className="board-line">{situation(score, state)}</p>
+      <p className="board-line">
+        <span>{situation(score, state)}</span>
+        {favourite && <span>{favourite.name} {favourite.percent}% to win</span>}
+      </p>
     </div>
   );
 }

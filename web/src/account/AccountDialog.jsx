@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 // The browser's own <dialog> handles the hard parts for us: focus stays inside,
 // Escape closes it, and the page behind cannot be used.
-export function AccountDialog({ isOpen, account, onClose }) {
+export function AccountDialog({ isOpen, reason, account, onLoggedIn, onClose }) {
   const ref = useRef(null);
   useEffect(() => {
     if (isOpen) ref.current.showModal();
@@ -13,7 +13,7 @@ export function AccountDialog({ isOpen, account, onClose }) {
     <dialog ref={ref} className="dialog" onClose={onClose} aria-labelledby="account-title">
       {isOpen && (account.user
         ? <LoggedIn account={account} onClose={onClose} />
-        : <AccountForm account={account} onClose={onClose} />)}
+        : <AccountForm reason={reason} account={account} onLoggedIn={onLoggedIn} onClose={onClose} />)}
     </dialog>
   );
 }
@@ -33,7 +33,7 @@ function LoggedIn({ account, onClose }) {
   );
 }
 
-function AccountForm({ account, onClose }) {
+function AccountForm({ reason, account, onLoggedIn, onClose }) {
   const [isNew, setIsNew] = useState(false);
   const [error, setError] = useState(null);
   const [isBusy, setBusy] = useState(false);
@@ -45,7 +45,8 @@ function AccountForm({ account, onClose }) {
     setBusy(true);
     setError(null);
     try {
-      await (isNew ? account.signUp(details) : account.logIn(details));
+      const token = await (isNew ? account.signUp(details) : account.logIn(details));
+      onLoggedIn(token); // carry on with whatever the fan was doing
       onClose();
     } catch (cause) {
       setError(cause.message);
@@ -56,6 +57,7 @@ function AccountForm({ account, onClose }) {
   return (
     <form onSubmit={submit}>
       <h2 id="account-title">{title}</h2>
+      {reason && <p className="dialog-reason">{reason}</p>}
       {isNew && (
         <label>
           Name

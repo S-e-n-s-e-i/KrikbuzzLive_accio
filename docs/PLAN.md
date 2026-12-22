@@ -10,7 +10,7 @@ Each module ends with passing tests and something that works on the live link, b
 | 2 | Match engine and ball simulator | M2 | 12 | Done |
 | 3 | WebSocket hub, reconnect replay, deployment | M3 | 20 | Done, live |
 | 4 | Visual design and the live match screen | M7 | part of 15 | Done |
-| 5 | Predictions and leaderboard | M4 | 15 | 23 Dec |
+| 5 | Predictions and leaderboard | M4 | 15 | Done |
 | 6 | Fan chat, rate limit, moderation | M5 | 10 | 24 Dec |
 | 7 | AI commentary, Ask the match, innings summary | M6, G2 | 18 | 24 Dec |
 | 8 | Offline scorecard, wicket notifications, voice | Bonus | up to 30 | 25 Dec |
