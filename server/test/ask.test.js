@@ -177,7 +177,7 @@ test('every ball has commentary at once, and AI lines take over as they are writ
   const before = await api.runner.bowl('4');
   assert.match(before.commentary, /for four\.$/, 'a plain line until the AI has written some');
 
-  answers.commentary = (batch) => ({
+  answers.library = (batch) => ({
     situations: batch.map(({ id, blanks }) => ({
       id,
       lines: blanks.includes('{out}') ? ['{out} is beaten by the throw from {fielder}.'] : [
@@ -227,7 +227,7 @@ test('a wicket gets its own line from real figures, but only a supported one', a
   const settle = () => new Promise((resolve) => { setTimeout(resolve, 60); });
   const sent = () => messages.filter(({ type }) => type === 'commentary');
 
-  answers.commentary = (facts) => ({ line: facts[0] });
+  answers.wickets = (facts) => ({ line: facts[0] });
   const ball = await api.runner.bowl('wicket');
   await settle();
   assert.equal(sent().length, 1);
@@ -235,7 +235,7 @@ test('a wicket gets its own line from real figures, but only a supported one', a
   const [stored] = (await api.get(`/api/matches/demo/balls?since=${ball.seq - 1}`)).body.balls;
   assert.equal(stored.commentary, sent()[0].text, 'a returning fan sees the same line');
 
-  answers.commentary = () => ({ line: 'Gone for a brilliant 999, what a loss that is!' });
+  answers.wickets = () => ({ line: 'Gone for a brilliant 999, what a loss that is!' });
   await api.runner.bowl('wicket');
   await settle();
   assert.equal(sent().length, 1);

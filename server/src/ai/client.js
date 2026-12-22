@@ -5,7 +5,12 @@ import { AiRefused } from './providers.js';
 
 // Each use gets its own daily share, so that a busy chat cannot leave "Ask the
 // match" with nothing.
-export const DAILY_CALLS = { moderation: 250, ask: 250, commentary: 150, summary: 60 };
+export const DAILY_CALLS = { moderation: 250, ask: 250, library: 60, wickets: 100, summary: 60 };
+
+// Work that no fan is waiting for. It may use only the first quarter of what a
+// model allows in a day. The rest is kept for people who asked something.
+const BACKGROUND = new Set(['library', 'wickets', 'summary']);
+const BACKGROUND_SHARE = 0.25;
 
 export class AiUnavailable extends Error {}
 
@@ -14,6 +19,7 @@ const LONGEST_PAUSE_MS = 60 * 60_000;
 
 export function createAi({ models, now = Date.now }) {
   const usedToday = new Map(); // purpose -> number of questions
+  const callsToday = new Map(); // model -> number of calls, for any purpose
   const pauses = new Map(models.map((model) => [model, { until: 0, lengthMs: 0 }]));
   let today = null;
   let lastModel = null;
@@ -21,7 +27,10 @@ export function createAi({ models, now = Date.now }) {
   // Google, whose limits matter most here, starts a new day at midnight in California.
   function startNewDayIfNeeded() {
     const day = new Date(now()).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-    if (day !== today) usedToday.clear();
+    if (day !== today) {
+      usedToday.clear();
+      callsToday.clear();
+    }
     today = day;
   }
 
@@ -31,6 +40,11 @@ export function createAi({ models, now = Date.now }) {
     const last = pauses.get(model).lengthMs;
     const lengthMs = Math.min(LONGEST_PAUSE_MS, Math.max(FIRST_PAUSE_MS, last * 2));
     pauses.set(model, { until: now() + lengthMs, lengthMs });
+  }
+
+  function isKeptForFans(model, purpose) {
+    if (!BACKGROUND.has(purpose)) return false;
+    return (callsToday.get(model) ?? 0) >= model.callsPerDay * BACKGROUND_SHARE;
   }
 
   // `patienceMs` is how long to wait for one model before also asking the next.
@@ -44,8 +58,10 @@ export function createAi({ models, now = Date.now }) {
     if (models.length === 0) throw new AiUnavailable('no API key');
     const used = usedToday.get(purpose) ?? 0;
     if (used >= DAILY_CALLS[purpose]) throw new AiUnavailable(`daily ${purpose} calls used up`);
-    const ready = models.filter((model) => now() >= pauses.get(model).until);
-    if (ready.length === 0) throw new AiUnavailable('every model is paused after errors');
+    const awake = models.filter((model) => now() >= pauses.get(model).until);
+    if (awake.length === 0) throw new AiUnavailable('every model is paused after errors');
+    const ready = awake.filter((model) => !isKeptForFans(model, purpose));
+    if (ready.length === 0) throw new AiUnavailable('the remaining calls are kept for fans');
     usedToday.set(purpose, used + 1);
     if (forWriting) ready.sort((a, b) => Number(b.writesWell) - Number(a.writesWell));
     const temperature = forWriting ? 0.9 : 0.2;
@@ -79,6 +95,7 @@ export function createAi({ models, now = Date.now }) {
         nextIndex += 1;
         const controller = new AbortController();
         running.set(model, controller);
+        callsToday.set(model, (callsToday.get(model) ?? 0) + 1);
         patienceTimer = setTimeout(askNext, patienceMs);
 
         model.call(request, controller.signal).then(

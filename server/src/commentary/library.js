@@ -86,7 +86,7 @@ export async function createCommentaryLibrary({ db, ai, match, random = Math.ran
     if (batch.length === 0) return 0;
 
     const reply = await ai.askForJson({
-      purpose: 'commentary',
+      purpose: 'library',
       instructions: INSTRUCTIONS,
       input: batch.map(({ key, description, blanks }, id) => ({
         id, situation: description, blanks: blanks.map((name) => `{${name}}`), alreadyWritten: linesBySituation.get(key),

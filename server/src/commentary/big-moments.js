@@ -22,7 +22,7 @@ export function createBigMoments({ ai, runner, broadcast, countFans }) {
 
   async function writeAbout(ball, facts) {
     const { line } = await ai.askForJson({
-      purpose: 'commentary', instructions: INSTRUCTIONS, input: facts, schema: SCHEMA, timeoutMs: 8000, forWriting: true,
+      purpose: 'wickets', instructions: INSTRUCTIONS, input: facts, schema: SCHEMA, timeoutMs: 8000, forWriting: true,
     });
     const text = typeof line === 'string' ? line.trim() : '';
     if (text.length < 15 || text.length > 200 || !isSupported(text, facts, names)) {

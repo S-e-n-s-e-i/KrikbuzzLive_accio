@@ -12,6 +12,7 @@ function setUp(behaviours) {
   const clock = { time: Date.parse('2026-12-23T12:00:00Z') };
   const models = Object.keys(behaviours).map((name) => ({
     name,
+    callsPerDay: 1000,
     async call(request, signal) {
       asked.push(name);
       signal.addEventListener('abort', () => stopped.push(name));
@@ -81,10 +82,10 @@ test('a refusal by the safety filter is passed on, not retried elsewhere', async
 test('for writing, models that write well go first', async () => {
   const asked = [];
   const model = (name, writesWell) => ({
-    name, writesWell, call: async ({ temperature }) => { asked.push([name, temperature]); return {}; },
+    name, writesWell, callsPerDay: 100, call: async ({ temperature }) => { asked.push([name, temperature]); return {}; },
   });
   const ai = createAi({ models: [model('quick', false), model('writer', true)] });
-  await ai.askForJson({ purpose: 'commentary', forWriting: true });
+  await ai.askForJson({ purpose: 'library', forWriting: true });
   await ai.askForJson({ purpose: 'ask' });
   assert.deepEqual(asked, [['writer', 0.9], ['quick', 0.2]]);
 });
@@ -96,6 +97,21 @@ test('each use of the AI has its own daily share', async () => {
   await ask({ purpose: 'ask' });
   clock.time += 24 * 60 * 60_000;
   await ask();
+});
+
+test('background work leaves most of a model’s day to people who are waiting', async () => {
+  const asked = { small: 0, large: 0 };
+  const model = (name, callsPerDay) => ({
+    name, callsPerDay, call: async () => { asked[name] += 1; return {}; },
+  });
+  const ai = createAi({ models: [model('small', 20), model('large', 100)] });
+  const request = (purpose) => ai.askForJson({ purpose });
+  for (let i = 0; i < 30; i += 1) await request('library');
+  assert.deepEqual(asked, { small: 5, large: 25 }, 'a quarter of each');
+  await assert.rejects(request('wickets'), /kept for fans/);
+  await request('ask');
+  await request('moderation');
+  assert.deepEqual(asked, { small: 7, large: 25 }, 'fans are still served');
 });
 
 test('requests follow each company’s format, with the key only in a header', async () => {

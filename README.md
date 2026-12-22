@@ -104,7 +104,7 @@ Every message is JSON with a `type`. Balls have `"type": "ball"`. `commentary` c
 - **Wicket alerts last for one match.** The demo never stops, so a permanent subscription would mean about 80 notifications an hour, day and night. A new alert replaces the last, and nothing is shown while the match is on screen.
 - **The server only contacts real notification services.** A subscription contains an address that our server will send requests to, so it is checked against the four companies that run them.
 - **AI models race.** If one has not answered in 2 seconds, or fails, the next is asked as well, and the first good answer wins. The list mixes two companies, so one of them having a bad day does not matter.
-- **AI calls are rationed.** Free plans are limited, so each feature has its own daily share, messages that arrive together are judged in one call, and a model that fails is left alone for a growing time.
+- **AI calls are rationed.** Free plans are limited, so each feature has its own daily share. Work nobody is waiting for, such as commentary, may use only a quarter of what a model allows in a day, and the rest is kept for fans who asked something. Messages that arrive together are judged in one call. A model that fails is left alone for a growing time.
 - **Chat messages cannot give the moderator orders.** They are sent as data, the answer must be one of a fixed list of verdicts, and anything else is ignored.
 - **The demo match loops, and `seq` never restarts.** Only the current and previous playings are kept, because the match produces about 34,500 balls a day.
 - **The login limiter lives in memory.** It resets on restart, and each server instance counts separately. That is acceptable for one instance and would move to Redis with several.

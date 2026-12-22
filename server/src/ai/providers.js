@@ -1,5 +1,5 @@
 // How to talk to each AI company. Every model becomes the same simple thing:
-//   { name, writesWell, call(request, signal) }  ->  the answer, parsed from JSON
+//   { name, writesWell, callsPerDay, call(request, signal) }  ->  the answer, parsed from JSON
 // so the rest of the app does not care who answered.
 
 // The AI's own safety filter refused to read the input.
@@ -7,6 +7,16 @@ export class AiRefused extends Error {}
 
 const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 const GROQ_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
+// What the free plans allowed in December 2026. Groq went from 1,000 to 100 that
+// month, so these can change. If one is wrong, the company's own refusal still
+// makes us move on to the next model.
+const CALLS_PER_DAY = {
+  'gemini-3.5-flash-lite': 500,
+  'gemini-3.1-flash-lite': 500,
+  'gemini-3.8-flash': 20,
+  'openai/gpt-oss-20b': 100,
+  'openai/gpt-oss-120b': 100,
+};
 // Quick enough for questions, but its commentary is flat.
 const PLAIN_WRITERS = ['openai/gpt-oss-20b'];
 
@@ -26,6 +36,7 @@ function createGeminiModel(name, apiKey, fetch) {
   return {
     name,
     writesWell: !PLAIN_WRITERS.includes(name),
+    callsPerDay: CALLS_PER_DAY[name],
     async call({ instructions, input, schema, temperature = 0.2 }, signal) {
       const body = await post(
         fetch,
@@ -56,6 +67,7 @@ function createGroqModel(name, apiKey, fetch) {
   return {
     name,
     writesWell: !PLAIN_WRITERS.includes(name),
+    callsPerDay: CALLS_PER_DAY[name],
     async call({ instructions, input, schema, temperature = 0.2 }, signal) {
       const body = await post(
         fetch,

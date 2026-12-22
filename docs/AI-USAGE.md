@@ -34,6 +34,7 @@ The rules allow any AI tool and ask for an explanation of where and why. This lo
 - **The AI compared players by itself.** Asked who bowled the most dot balls, it gave a real number, but had worked out "the most" on its own. Code now counts it, and an answer that says "most" or "best" is refused unless a fact says so.
 - **Real commentary was sometimes a list of facts**, such as "plays a straight drive, single". Stronger models now write it, with examples, and lines like that are rejected and removed.
 - **An abusive word got through on the live site** in a spelling the filter did not know, while the AI was unavailable. The filter now covers it.
+- **Commentary could have used up the AI before a fan asked anything.** Groq cut its free plan from 1,000 to 100 calls a day in December 2026, after our limits were set. Measuring showed that nothing is used while nobody is watching, but one tab left open could spend most of a model's day. Background work now stops at a quarter of it.
 
 ## Where AI is deliberately not used
 
