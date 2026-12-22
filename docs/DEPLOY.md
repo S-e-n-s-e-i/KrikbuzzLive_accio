@@ -34,6 +34,19 @@ npm run load-test -- https://<your-app>.onrender.com 50 60
 
 ## 4. Keep it awake
 
-A free Render service sleeps after 15 minutes without visitors and takes about a minute to wake. Set up a free uptime monitor to open `/api/health` every 5 minutes. The free 750 hours a month cover one service running all day, every day, but not two.
+A free Render service switches off after 15 minutes without a visitor. The next person to open the link then waits about a minute, and while it is off the match stands still. The brief asks for an always-live match, and the judges' test gives each ball one second, so it must not be asleep when they arrive.
+
+The fix is a free uptime monitor, a service that opens a page every few minutes and emails you if it fails. Render counts that as a visitor.
+
+1. Create a free account at [uptimerobot.com](https://uptimerobot.com).
+2. Add a new monitor of type **HTTP(s)**.
+3. For the address, enter `https://<your-app>.onrender.com/api/health`.
+4. Leave the interval at 5 minutes and save.
+
+Keep it running until 31 January. The free 750 hours a month cover one service running all day, every day, but not two, so do not run a second free service in the same Render account.
 
 Free plans also include 5 GB of outgoing traffic a month. One fan watching all day uses about 20 MB, and saving balls to the database uses about 45 MB a day, so there is plenty of room. Check the usage page in January all the same.
+
+## Updating the live site
+
+Push to GitHub and Render builds the new version by itself. Fans who are watching are disconnected for a moment and reconnect with nothing missed.

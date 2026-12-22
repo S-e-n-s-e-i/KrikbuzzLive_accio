@@ -6,12 +6,16 @@ The rules allow any AI tool and ask for an explanation of where and why. This lo
 | --- | --- | --- |
 | Architecture and plan | Claude proposed the stack, the module order and the design decisions | Compared with the brief's checklist and the rules page |
 | Accounts, match engine, realtime hub | Claude wrote the code and tests | Automated tests, plus runs against a real Postgres database |
+| Match screen | Claude proposed the design and wrote the code | Tests, screenshots at five screen sizes, an accessibility checker, and a real loss of signal in a browser |
 
 ## Problems found by testing, and the fixes
 
 - **A hidden null character in any text crashed the request.** Postgres cannot store it. It is now removed from every request body.
 - **A rush of 50 sign-ups delayed a live ball to 3.2 seconds** on a server limited to a tenth of a CPU. Four password hashes were running at once and starving the match. They now take turns, and the longest wait fell to about 2.6 seconds.
 - **Two servers running one match re-read about 500 balls after every clash.** They now fetch only the balls they are missing.
+
+- **Two scoreboard plates overlapped on very small phones.** Found in a screenshot at 320 pixels wide. Those screens now use smaller plates.
+- **The development server restarted itself forever.** Vite wrote a temporary file, which Node's file watcher took for a code change. Vite now reads its settings directly.
 
 ## Where AI is deliberately not used
 

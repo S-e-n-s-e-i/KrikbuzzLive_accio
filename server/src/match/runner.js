@@ -6,7 +6,7 @@ import { EventEmitter } from 'node:events';
 import {
   deleteRoundsBefore, findBallsSince, insertBall, saveMatch,
 } from './ball-store.js';
-import { applyBall, newMatchState, prepareForNextBall, scoreOf } from './rules.js';
+import { applyBall, newMatchState, prepareForNextBall, scoreOf } from '../../../shared/rules.js';
 import { simulateBall } from './simulator.js';
 
 export async function createMatchRunner({ db, match, intervalMs = 2500, random = Math.random }) {

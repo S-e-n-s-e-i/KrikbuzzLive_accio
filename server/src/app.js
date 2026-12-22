@@ -1,6 +1,8 @@
 // Builds the Express app. It receives the database, config and match runners as
 // arguments rather than importing them, so tests can pass in their own.
+import compression from 'compression';
 import express from 'express';
+import helmet from 'helmet';
 import { createAuthRouter } from './auth/routes.js';
 import { createAuthMiddleware } from './auth/middleware.js';
 import { HttpError } from './lib/http-error.js';
@@ -12,10 +14,15 @@ function removeNullCharacters(key, value) {
   return typeof value === 'string' ? value.replaceAll('\0', '') : value;
 }
 
-export function createApp({ db, config, runners }) {
+export function createApp({ db, config, runners, webApp }) {
   const app = express();
-  app.disable('x-powered-by');
   app.set('trust proxy', 1); // the host's proxy sits in front of us in production
+  app.use(helmet({
+    // Tells browsers to run only our own scripts, so injected ones do nothing.
+    // Vite needs inline scripts in development, so it is switched on in production.
+    contentSecurityPolicy: config.isProduction && { directives: { upgradeInsecureRequests: null } },
+  }));
+  app.use(compression());
   app.use(express.json({ limit: '10kb', reviver: removeNullCharacters }));
 
   const auth = createAuthMiddleware({ db, jwtSecret: config.jwtSecret });
@@ -27,10 +34,12 @@ export function createApp({ db, config, runners }) {
 
   app.use('/api/matches', createMatchRouter({ auth, runners }));
 
-  // No route above matched.
+  // An API address that no route above recognised.
   app.use('/api', () => {
     throw new HttpError(404, 'Not found');
   });
+
+  if (webApp) app.use(webApp);
 
   // Every error in the app ends up here, so every error has the same shape.
   // Express recognises an error handler by its four parameters.

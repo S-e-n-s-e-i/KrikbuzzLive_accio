@@ -7,6 +7,7 @@ import { ensureAdmin } from './auth/users.js';
 import { demoMatch } from './match/demo-match.js';
 import { createMatchRunner } from './match/runner.js';
 import { createHub } from './realtime/hub.js';
+import { createWebApp } from './web-app.js';
 
 try {
   process.loadEnvFile(); // reads .env into process.env
@@ -28,7 +29,8 @@ const demoRunner = await createMatchRunner({
 });
 const runners = new Map([[demoMatch.id, demoRunner]]);
 
-const app = createApp({ db, config, runners });
+const webApp = await createWebApp(config);
+const app = createApp({ db, config, runners, webApp });
 const hub = createHub({ runners });
 const server = app.listen(config.port, (error) => {
   if (error) throw error;

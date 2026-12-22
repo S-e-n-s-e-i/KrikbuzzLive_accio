@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { demoMatch } from '../src/match/demo-match.js';
 import {
   applyBall, currentInnings, newMatchState, prepareForNextBall, scorecardOf, scoreOf,
-} from '../src/match/rules.js';
+} from '../../shared/rules.js';
 import { simulateBall } from '../src/match/simulator.js';
 import { seededRandom } from './helpers.js';
 

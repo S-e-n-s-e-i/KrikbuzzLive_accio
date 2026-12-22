@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { HttpError } from '../lib/http-error.js';
 import { parseSince } from '../lib/parse-since.js';
-import { scorecardOf, scoreOf } from './rules.js';
+import { scorecardOf, scoreOf } from '../../../shared/rules.js';
 import { OUTCOMES } from './simulator.js';
 
 const MAX_BALLS_PER_REQUEST = 30;
@@ -63,7 +63,11 @@ function summarise({ match, getState, getLastSeq }) {
     title: match.title,
     status: 'live',
     oversPerInnings: match.oversPerInnings,
-    teams: match.teams.map(({ name, shortName }) => ({ name, shortName })),
+    teams: match.teams.map(({ name, shortName, players }) => ({
+      name,
+      shortName,
+      players: players.map((player) => ({ name: player.name })), // in batting order
+    })),
     round: state.round,
     lastSeq: getLastSeq(),
     score: scoreOf(state),

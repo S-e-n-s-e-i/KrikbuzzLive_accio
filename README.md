@@ -2,7 +2,9 @@
 
 A real-time cricket match centre: ball-by-ball scores, over predictions, fan chat and an AI you can ask about the match.
 
-**Status:** accounts, roles, the always-live demo match and realtime updates are done. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+**Live:** https://krikbuzz-live-j32u.onrender.com
+
+**Status:** accounts, the always-live demo match, realtime updates and the live match screen are done. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
 ## Run it
 
@@ -13,7 +15,7 @@ npm install
 npm run dev
 ```
 
-The server starts on http://localhost:3000 and keeps its data in `.data/`. To change any setting, copy `.env.example` to `.env`.
+Open http://localhost:3000. The API and the web app run together, and the page updates as you edit `web/`. Data is kept in `.data/`. To change any setting, copy `.env.example` to `.env`.
 
 ```
 npm test
@@ -28,6 +30,14 @@ npm run load-test -- https://your-app.onrender.com 50 60
 This connects 50 fans for 60 seconds, cuts off half of them partway, reconnects them, and checks that everyone received every ball once, in order, within a second. Without an address it tests your own computer.
 
 To put it online, see [docs/DEPLOY.md](docs/DEPLOY.md). For where AI was used, see [docs/AI-USAGE.md](docs/AI-USAGE.md).
+
+## Where things are
+
+| Folder | What it holds |
+| --- | --- |
+| `server/` | API, WebSocket hub, match runner and simulator |
+| `web/` | The React app |
+| `shared/` | The scoring rules, used by both the server and the browser |
 
 ## API
 
@@ -62,6 +72,8 @@ Every message is JSON with a `type`. Balls have `"type": "ball"`. Ignore types y
 - **Database changes** are numbered SQL files in `server/src/db/migrations`, applied once each at startup.
 - **Development and tests use PGlite**, which is Postgres compiled to run inside Node, so the same SQL runs everywhere.
 - **Stored balls are the only record of a match.** Scores are always worked out from them by one function, `applyBall`, which runs both for new balls and when rebuilding after a restart.
+- **The browser runs the same scoring rules as the server** (`shared/rules.js`). It receives balls and works out the scorecard itself, so the score and scorecard are always in step, and the server sends each ball only once.
+- **Receiving and showing balls are separate steps in the browser.** That is what lets missed balls arrive instantly but play back at a speed a person can follow.
 - **A ball is saved before anyone is told about it**, so no fan can see a ball that a reconnecting fan would miss.
 - **Two servers can run the same match safely.** The database allows one ball per `seq`. The server that loses the race reloads the match and carries on, so if one server dies the other takes over.
 - **Missed balls are replayed from memory**, and in the same step that adds the fan to the live list, so no ball can fall between the two.

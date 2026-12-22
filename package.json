@@ -8,19 +8,27 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node server/src/index.js",
     "dev": "node --watch server/src/index.js",
-    "test": "node --test \"server/test/*.test.js\"",
+    "build": "vite build",
+    "start": "node server/src/index.js",
+    "test": "node --test \"server/test/*.test.js\" \"web/test/*.test.js\"",
     "load-test": "node server/scripts/load-test.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "compression": "^1.8.2",
     "express": "^5.3.0",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.4"
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.5"
   }
 }

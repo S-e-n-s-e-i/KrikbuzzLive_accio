@@ -2,7 +2,7 @@
 // it: the simulator says "he hit a four", and rules.js works out the score.
 //
 // `random` returns a number from 0 up to 1. Tests pass a repeatable one.
-import { currentInnings } from './rules.js';
+import { currentInnings } from '../../../shared/rules.js';
 
 const BOUNDARY_METRES = 70;
 const MAX_OVERS_PER_BOWLER = 4;
