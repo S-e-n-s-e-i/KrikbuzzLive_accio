@@ -6,6 +6,7 @@ import { runMigrations } from './db/migrate.js';
 import { ensureAdmin } from './auth/users.js';
 import { demoMatch } from './match/demo-match.js';
 import { createMatchRunner } from './match/runner.js';
+import { createHub } from './realtime/hub.js';
 
 try {
   process.loadEnvFile(); // reads .env into process.env
@@ -28,19 +29,26 @@ const demoRunner = await createMatchRunner({
 const runners = new Map([[demoMatch.id, demoRunner]]);
 
 const app = createApp({ db, config, runners });
+const hub = createHub({ runners });
 const server = app.listen(config.port, (error) => {
   if (error) throw error;
   console.log(`Krikbuzz Live is running on http://localhost:${config.port}`);
   demoRunner.start();
 });
 
-// Hosts send SIGTERM before replacing the server. Finish open requests first.
-function shutDown() {
+hub.attach(server);
+
+// Hosts send SIGTERM before replacing the server. Stop bowling, tell fans to
+// reconnect, finish open requests, and only then let go of the database.
+async function shutDown() {
+  setTimeout(() => process.exit(1), 10_000).unref(); // never hang
+  await demoRunner.stop();
+  hub.close();
   server.close(async () => {
-    await demoRunner.stop();
     await db.close();
     process.exit(0);
   });
+  server.closeIdleConnections();
 }
 process.on('SIGTERM', shutDown);
 process.on('SIGINT', shutDown);

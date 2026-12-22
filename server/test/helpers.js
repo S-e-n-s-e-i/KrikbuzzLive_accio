@@ -5,10 +5,11 @@ import { connectPglite } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
 import { demoMatch } from '../src/match/demo-match.js';
 import { createMatchRunner } from '../src/match/runner.js';
+import { createHub } from '../src/realtime/hub.js';
 
 export const JWT_SECRET = 'test-secret-that-is-long-enough-to-use';
 
-export async function startTestServer() {
+export async function startTestServer({ heartbeatMs } = {}) {
   const db = await connectPglite();
   await runMigrations(db);
   // Not started, so balls are bowled only when a test asks for one.
@@ -18,6 +19,8 @@ export async function startTestServer() {
   const server = await new Promise((resolve) => {
     const listening = app.listen(0, () => resolve(listening));
   });
+  const hub = createHub({ runners, heartbeatMs });
+  hub.attach(server);
   const baseUrl = `http://localhost:${server.address().port}`;
 
   async function request(method, path, { body, token } = {}) {
@@ -35,9 +38,12 @@ export async function startTestServer() {
   return {
     db,
     runner,
+    hub,
+    wsUrl: baseUrl.replace('http', 'ws'),
     get: (path, options) => request('GET', path, options),
     post: (path, body, options) => request('POST', path, { body, ...options }),
     async stop() {
+      hub.close();
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
       await db.close();

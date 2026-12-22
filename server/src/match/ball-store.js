@@ -33,17 +33,6 @@ export async function findBallsSince(db, matchId, since) {
   return rows.map(toBall);
 }
 
-export async function findLatestRound(db, matchId) {
-  const { rows } = await db.query(
-    `SELECT * FROM balls
-     WHERE match_id = $1
-       AND round = (SELECT round FROM balls WHERE match_id = $1 ORDER BY seq DESC LIMIT 1)
-     ORDER BY seq`,
-    [matchId],
-  );
-  return rows.map(toBall);
-}
-
 export async function deleteRoundsBefore(db, matchId, round) {
   await db.query('DELETE FROM balls WHERE match_id = $1 AND round < $2', [matchId, round]);
 }

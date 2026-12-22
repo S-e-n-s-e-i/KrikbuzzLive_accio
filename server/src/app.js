@@ -25,7 +25,7 @@ export function createApp({ db, config, runners }) {
   });
   app.use('/api/auth', createAuthRouter({ db, auth, jwtSecret: config.jwtSecret }));
 
-  app.use('/api/matches', createMatchRouter({ db, auth, runners }));
+  app.use('/api/matches', createMatchRouter({ auth, runners }));
 
   // No route above matched.
   app.use('/api', () => {

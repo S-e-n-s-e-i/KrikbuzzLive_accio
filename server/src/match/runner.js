@@ -4,46 +4,60 @@
 // know that any of them exist.
 import { EventEmitter } from 'node:events';
 import {
-  deleteRoundsBefore, findLatestRound, insertBall, saveMatch,
+  deleteRoundsBefore, findBallsSince, insertBall, saveMatch,
 } from './ball-store.js';
 import { applyBall, newMatchState, prepareForNextBall, scoreOf } from './rules.js';
 import { simulateBall } from './simulator.js';
 
 export async function createMatchRunner({ db, match, intervalMs = 2500, random = Math.random }) {
   const events = new EventEmitter();
-  let state;
-  let lastSeq;
+  let state = null;
+  let lastSeq = 0;
+  // Every ball of this round and the last, in order. Fans who reconnect are
+  // served from here, so a thousand of them returning at once costs the
+  // database nothing.
+  let recentBalls = [];
 
-  // Rebuilds the exact state of the match by replaying its saved balls, so a
-  // restart continues mid-over instead of starting again.
-  async function loadFromDatabase() {
-    const balls = await findLatestRound(db, match.id);
-    lastSeq = balls.at(-1)?.seq ?? 0;
-    state = newMatchState(match, balls[0]?.round ?? 1);
-    for (const ball of balls) {
-      state = prepareForNextBall(state, match);
-      applyBall(state, ball);
+  // Reads the saved balls we do not have yet and plays them through the rules.
+  // At startup that is all of them, which rebuilds the exact state of the match,
+  // so a restart continues mid-over instead of starting again.
+  async function catchUpWithDatabase() {
+    for (const ball of await findBallsSince(db, match.id, lastSeq)) {
+      const next = state
+        ? prepareForNextBall(structuredClone(state), match)
+        : newMatchState(match, ball.round);
+      applyBall(next, ball);
+      accept(ball, next);
     }
+  }
+
+  // A saved ball becomes part of the match, and everyone is told.
+  function accept(ball, newState) {
+    state = newState;
+    lastSeq = ball.seq;
+    recentBalls.push(ball);
+    if (recentBalls[0].round < ball.round - 1) {
+      recentBalls = recentBalls.filter(({ round }) => round >= ball.round - 1);
+    }
+    events.emit('ball', ball);
   }
 
   async function bowlOneBall(outcome) {
     // Work on a copy. If saving fails, the real state has not changed and the
     // next attempt starts from the right place.
     const next = prepareForNextBall(structuredClone(state), match);
+    const startsNewRound = next.round !== state.round;
     const delivery = simulateBall({ state: next, match, random, outcome });
     applyBall(next, delivery);
 
     const ball = await insertBall(db, match.id, lastSeq + 1, delivery, scoreOf(next));
     if (!ball) {
-      // Another copy of the server is bowling this match. Catch up with it.
-      await loadFromDatabase();
+      // Another copy of the server bowled this one first. Take its ball instead,
+      // which also passes it on to the fans connected to us.
+      await catchUpWithDatabase();
       return null;
     }
-
-    const startsNewRound = next.round !== state.round;
-    state = next;
-    lastSeq = ball.seq;
-    events.emit('ball', ball); // only after saving, never before
+    accept(ball, next); // only after saving, never before
 
     // The match loops forever but storage does not: keep this round and the last.
     // If this fails the ball still counts, and the next round cleans up again.
@@ -82,7 +96,8 @@ export async function createMatchRunner({ db, match, intervalMs = 2500, random =
   }
 
   await saveMatch(db, match);
-  await loadFromDatabase();
+  await catchUpWithDatabase();
+  state ??= newMatchState(match, 1); // a brand new match has no balls yet
 
   return {
     match,
@@ -90,6 +105,7 @@ export async function createMatchRunner({ db, match, intervalMs = 2500, random =
     bowl,
     getState: () => state,
     getLastSeq: () => lastSeq,
+    getBallsSince: (since) => recentBalls.filter((ball) => ball.seq > since),
     start() {
       running = true;
       nextBallAt = Date.now();

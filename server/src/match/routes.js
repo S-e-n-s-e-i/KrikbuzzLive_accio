@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { HttpError } from '../lib/http-error.js';
-import { findBallsSince } from './ball-store.js';
+import { parseSince } from '../lib/parse-since.js';
 import { scorecardOf, scoreOf } from './rules.js';
 import { OUTCOMES } from './simulator.js';
 
 const MAX_BALLS_PER_REQUEST = 30;
 
 // `runners` is a Map from match id to its runner.
-export function createMatchRouter({ db, auth, runners }) {
+export function createMatchRouter({ auth, runners }) {
   const router = Router();
 
   // Runs before every route below that has :id in its path.
@@ -30,9 +30,9 @@ export function createMatchRouter({ db, auth, runners }) {
     res.json({ round: state.round, result: state.result, innings: scorecardOf(state) });
   });
 
-  router.get('/:id/balls', async (req, res) => {
-    const since = parseSince(req.query.since);
-    res.json({ balls: await findBallsSince(db, req.params.id, since) });
+  router.get('/:id/balls', (req, res) => {
+    const since = parseSince(req.query.since ?? '0');
+    res.json({ balls: req.runner.getBallsSince(since) });
   });
 
   // Bowls extra balls right away. Body: { balls: 1 to 30, outcome: "wicket" },
@@ -68,14 +68,4 @@ function summarise({ match, getState, getLastSeq }) {
     lastSeq: getLastSeq(),
     score: scoreOf(state),
   };
-}
-
-const MAX_SEQ = 2_147_483_647; // the largest value the seq column can hold
-
-// Missing means "from the beginning". Shared with the WebSocket hub later.
-export function parseSince(value = '0') {
-  if (typeof value !== 'string' || !/^\d+$/.test(value) || Number(value) > MAX_SEQ) {
-    throw new HttpError(400, 'since must be a whole number, 0 or more');
-  }
-  return Number(value);
 }
