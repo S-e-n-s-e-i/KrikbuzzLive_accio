@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AccountDialog } from './account/AccountDialog.jsx';
 import { useAccount } from './account/use-account.js';
+import { Chat } from './chat/Chat.jsx';
+import { useChat } from './chat/use-chat.js';
 import { AdminControls } from './components/AdminControls.jsx';
 import { Announcer } from './components/Announcer.jsx';
 import { BallFeed } from './components/BallFeed.jsx';
@@ -20,7 +22,15 @@ import { useGame } from './predictions/use-game.js';
 export function App() {
   const account = useAccount();
   const game = useGame('demo', account.token);
-  const [view, feedRef] = useMatch('demo', game.onMessage);
+  const chatListener = useRef(null);
+  // One WebSocket carries everything. Each part picks out the messages it needs.
+  const onOtherMessage = useCallback((message) => {
+    game.onMessage(message);
+    chatListener.current?.(message);
+  }, [game.onMessage]);
+  const [view, feedRef] = useMatch('demo', onOtherMessage);
+  const chat = useChat('demo', view.connection);
+  chatListener.current = chat.onMessage;
   const [accountReason, setAccountReason] = useState(null); // null while closed
   const afterLogin = useRef(null);
 
@@ -48,7 +58,7 @@ export function App() {
         <LoadFailed message={view.error} onRetry={() => feedRef.current.retry()} />
       )}
       {view.phase === 'ready' && (
-        <Match view={view} feedRef={feedRef} account={account} game={game} withLogin={withLogin} />
+        <Match view={view} feedRef={feedRef} account={account} game={game} chat={chat} withLogin={withLogin} />
       )}
       <AccountDialog
         isOpen={accountReason !== null}
@@ -61,7 +71,7 @@ export function App() {
   );
 }
 
-function Match({ view, feedRef, account, game, withLogin }) {
+function Match({ view, feedRef, account, game, chat, withLogin }) {
   const { state, balls, latestBall, match } = view;
   const latestForecast = game.forecast ?? match.forecast;
   const forecast = latestForecast?.round === state.round ? latestForecast : null;
@@ -93,12 +103,18 @@ function Match({ view, feedRef, account, game, withLogin }) {
         />
         <Tabs
           tabs={[
-            { id: 'balls', label: 'Ball by ball', content: <BallFeed balls={currentBalls} /> },
+            { id: 'balls', label: 'Balls', content: <BallFeed balls={currentBalls} /> },
             { id: 'scorecard', label: 'Scorecard', content: <Scorecard state={state} forecast={forecast} /> },
             {
               id: 'leaderboard',
               label: 'Leaderboard',
               content: <Leaderboard live={game.live} round={state.round} userId={account.user?.id} />,
+            },
+            {
+              id: 'chat',
+              label: 'Chat',
+              newest: chat.messages?.at(-1)?.id, // puts a dot on the tab when it changes
+              content: <Chat chat={chat} account={account} withLogin={withLogin} />,
             },
           ]}
         />

@@ -1,4 +1,5 @@
 // Checks what the client sent before we trust any of it.
+import { isClearlyAbusive } from '../chat/word-filter.js';
 import { HttpError } from '../lib/http-error.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -20,6 +21,9 @@ export function parseSignup(body) {
   }
   if (typeof name !== 'string' || name.trim().length === 0 || name.trim().length > 50) {
     throw new HttpError(400, 'Name must be between 1 and 50 characters');
+  }
+  if (isClearlyAbusive(name)) {
+    throw new HttpError(400, 'Choose a different name. Other fans will see it');
   }
   return { email, password, name }; // nothing else in the body, such as "role", gets through
 }

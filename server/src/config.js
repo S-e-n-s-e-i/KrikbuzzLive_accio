@@ -24,6 +24,12 @@ export function loadConfig(env = process.env) {
     jwtSecret: env.JWT_SECRET || randomBytes(48).toString('base64url'),
     databaseUrl: env.DATABASE_URL || null,
     databaseCaCert: env.DATABASE_CA_CERT?.replaceAll('\\n', '\n') || null,
+    // Without a key the app still runs: chat uses only the word filter.
+    gemini: {
+      apiKey: env.GEMINI_API_KEY || null,
+      // Tried in this order when one is busy or out of its daily allowance.
+      models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'],
+    },
     admin:
       env.ADMIN_EMAIL && env.ADMIN_PASSWORD
         ? { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD }

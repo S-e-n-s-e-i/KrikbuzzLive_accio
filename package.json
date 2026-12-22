@@ -12,7 +12,8 @@
     "build": "vite build",
     "start": "node server/src/index.js",
     "test": "node --test \"server/test/*.test.js\" \"web/test/*.test.js\"",
-    "load-test": "node server/scripts/load-test.js"
+    "load-test": "node server/scripts/load-test.js",
+    "check-ai": "node server/scripts/check-ai.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

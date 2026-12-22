@@ -19,7 +19,7 @@ export async function setUpMatches({ db, intervalMs, random, heartbeatMs }) {
   return {
     hub,
     runner,
-    features: new Map([[demoMatch.id, { runner, game, computer }]]),
+    features: new Map([[demoMatch.id, { runner, game, computer, broadcast }]]),
     // Stop bowling, tell fans to reconnect, and let saving finish.
     async stop() {
       await runner.stop();

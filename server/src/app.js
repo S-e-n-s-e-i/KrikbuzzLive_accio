@@ -5,6 +5,8 @@ import express from 'express';
 import helmet from 'helmet';
 import { createAuthRouter } from './auth/routes.js';
 import { createAuthMiddleware } from './auth/middleware.js';
+import { createModerator } from './chat/moderator.js';
+import { createChatRouter } from './chat/routes.js';
 import { HttpError } from './lib/http-error.js';
 import { createMatchRouter } from './match/routes.js';
 import { createPredictionRouter } from './predictions/routes.js';
@@ -15,7 +17,7 @@ function removeNullCharacters(key, value) {
   return typeof value === 'string' ? value.replaceAll('\0', '') : value;
 }
 
-export function createApp({ db, config, features, webApp }) {
+export function createApp({ db, config, features, ai, webApp }) {
   const app = express();
   app.set('trust proxy', 1); // the host's proxy sits in front of us in production
   app.use(helmet({
@@ -35,6 +37,9 @@ export function createApp({ db, config, features, webApp }) {
 
   app.use('/api/matches', createMatchRouter({ auth, features }));
   app.use('/api/matches', createPredictionRouter({ db, auth, features }));
+  app.use('/api/matches', createChatRouter({
+    db, auth, features, moderate: createModerator({ ai }),
+  }));
 
   // An API address that no route above recognised.
   app.use('/api', () => {

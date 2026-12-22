@@ -8,7 +8,7 @@ import { parseSince } from '../lib/parse-since.js';
 
 const MAX_UNSENT_BYTES = 1024 * 1024;
 
-export function createHub({ runners, heartbeatMs = 30_000 }) {
+export function createHub({ runners, heartbeatMs = 30_000, audienceMs = 3000 }) {
   const wss = new WebSocketServer({
     noServer: true, // we check each request ourselves before accepting it
     maxPayload: 1024, // fans only listen here, so nothing large should arrive
@@ -88,12 +88,25 @@ export function createHub({ runners, heartbeatMs = 30_000 }) {
   }, heartbeatMs);
   heartbeat.unref();
 
+  // Tells fans how many are watching. Every few seconds is enough, and one
+  // message then covers any number of people coming and going.
+  const lastCounts = new Map();
+  const audience = setInterval(() => {
+    for (const [matchId, fans] of fansByMatch) {
+      if (lastCounts.get(matchId) === fans.size) continue;
+      lastCounts.set(matchId, fans.size);
+      broadcast(matchId, { type: 'audience', count: fans.size });
+    }
+  }, audienceMs);
+  audience.unref();
+
   return {
     attach: (server) => server.on('upgrade', handleUpgrade),
     broadcast,
     countFans: (matchId) => fansByMatch.get(matchId).size,
     close() {
       clearInterval(heartbeat);
+      clearInterval(audience);
       // 1012 means "restarting": the web app reconnects straight away.
       for (const socket of wss.clients) socket.close(1012, 'Server is restarting');
     },

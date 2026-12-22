@@ -6,7 +6,7 @@ import { OUTCOMES } from './simulator.js';
 
 const MAX_BALLS_PER_REQUEST = 30;
 
-// `features` is a Map from match id to { runner, game, computer }.
+// `features` is a Map from match id to { runner, game, computer, broadcast }.
 export function createMatchRouter({ auth, features }) {
   const router = Router();
 

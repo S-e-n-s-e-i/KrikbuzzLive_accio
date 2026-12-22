@@ -175,10 +175,10 @@ abbr { text-decoration: none; }
 .mark-boundary { background: var(--willow); }
 .mark-wicket { background: var(--leather); color: #fff; }
 
-.tab-list { display: flex; border-bottom: 1px solid var(--rule); padding: 0 1rem; gap: 1.35rem;
+.tab-list { display: flex; border-bottom: 1px solid var(--rule); padding: 0 1rem; gap: 1.25rem; overflow-x: auto;
   position: sticky; top: 0; background: var(--paper); z-index: 1; }
 .tab-list button {
-  min-height: 2.9rem; padding: 0; border: 0; border-bottom: 3px solid transparent;
+  flex: none; min-height: 2.9rem; padding: 0; border: 0; border-bottom: 3px solid transparent;
   background: none; color: var(--ink-soft); font-weight: 600;
 }
 .tab-list button[aria-selected='true'] { color: var(--ink); border-color: var(--board); }
@@ -258,6 +258,21 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
   border: 0; background: var(--board-edge); font-size: 0.9rem; font-weight: 600;
 }
 
+/* ---- Chat ---- */
+.chat { display: flex; flex-direction: column; height: min(32rem, 75dvh); }
+.chat-audience { padding: 0.5rem 1rem; background: #eef3ee; }
+.chat-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.35rem 0; }
+.message { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: 0.75rem; align-items: baseline; padding: 0.4rem 1rem; }
+.message p { overflow-wrap: anywhere; }
+.message-mine { background: #eef3ee; }
+.message-over { color: var(--ink-soft); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.chat-form { padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
+.chat-form > div { display: flex; gap: 0.5rem; }
+.chat-form input { flex: 1; min-width: 0; min-height: 2.9rem; padding: 0 0.75rem; border: 1px solid #7a8a80; background: #fff; }
+.chat-form .form-error { margin-bottom: 0.4rem; }
+.text-button { min-height: 2rem; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.tab-dot { display: inline-block; width: 0.5rem; height: 0.5rem; margin-left: 0.3rem; border-radius: 50%; background: #2f7a3a; vertical-align: 0.1em; }
+
 /* ---- Buttons, forms, dialog ---- */
 .main-button {
   min-height: 2.9rem; padding: 0 1.25rem; border: 0; background: var(--board); color: #fff; font-weight: 700;
@@ -314,7 +329,11 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
   .corner-batters { left: 1.5rem; bottom: 1rem; }
   .corner-bowler { right: 1.5rem; bottom: 1rem; }
   .call { padding: 0.7rem 1.5rem; font-size: 1.2rem; }
-  .book { overflow-y: auto; min-height: 0; }
+  /* Only the open tab scrolls, so the prediction buttons are always in reach. */
+  .book { display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
+  .tabs { flex: 1; display: flex; flex-direction: column; min-height: 20rem; }
+  .tabs [role='tabpanel'] { flex: 1; overflow-y: auto; min-height: 0; }
+  .chat { height: 100%; }
 }
 
 /* Set in motion.js, from the device's own setting. */

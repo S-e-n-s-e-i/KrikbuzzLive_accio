@@ -1,5 +1,6 @@
 // Starts the real app on a free port with a fresh in-memory Postgres,
 // so tests talk to it over HTTP exactly like a browser would.
+import { createAi } from '../src/ai/gemini.js';
 import { createApp } from '../src/app.js';
 import { connectPglite } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
@@ -7,13 +8,14 @@ import { setUpMatches } from '../src/match/setup.js';
 
 export const JWT_SECRET = 'test-secret-that-is-long-enough-to-use';
 
-export async function startTestServer({ heartbeatMs } = {}) {
+// `ai` stands in for Gemini. Without one, the AI is switched off.
+export async function startTestServer({ heartbeatMs, ai = createAi({ apiKey: null }) } = {}) {
   const db = await connectPglite();
   await runMigrations(db);
   // Not started, so balls are bowled only when a test asks for one.
   const matches = await setUpMatches({ db, random: seededRandom(7), heartbeatMs });
   const { runner, hub, features } = matches;
-  const app = createApp({ db, config: { jwtSecret: JWT_SECRET }, features });
+  const app = createApp({ db, config: { jwtSecret: JWT_SECRET }, features, ai });
   const server = await new Promise((resolve) => {
     const listening = app.listen(0, () => resolve(listening));
   });
@@ -40,6 +42,7 @@ export async function startTestServer({ heartbeatMs } = {}) {
     wsUrl: baseUrl.replace('http', 'ws'),
     get: (path, options) => request('GET', path, options),
     post: (path, body, options) => request('POST', path, { body, ...options }),
+    delete: (path, options) => request('DELETE', path, options),
     async stop() {
       await matches.stop();
       server.closeAllConnections();
