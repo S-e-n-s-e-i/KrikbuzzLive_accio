@@ -21,6 +21,7 @@ The app runs as one web service on Render, with a Postgres database on Supabase.
 | `DATABASE_URL` | the Session pooler string |
 | `DATABASE_CA_CERT` | open the certificate in Notepad and paste all of it |
 | `GEMINI_API_KEY` | a free key from [aistudio.google.com](https://aistudio.google.com) |
+| `GROQ_API_KEY` | a free key from [console.groq.com](https://console.groq.com), used when Google is busy |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | your choice, with a long password |
 
 Render creates `JWT_SECRET` by itself. Tables are created on first start. Render asks only the first time, so a variable added to `render.yaml` later must be entered under **Environment** by hand.

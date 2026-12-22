@@ -4,7 +4,7 @@
 //   3. The AI judges everything else, because abuse depends on context.
 //   4. If the AI cannot answer, the message passes. It already got through the
 //      word filter, and silencing every fan whenever the AI is down is worse.
-import { AiRefused } from '../ai/gemini.js';
+import { AiRefused } from '../ai/providers.js';
 import { isClearlyAbusive } from './word-filter.js';
 
 const MAX_REMEMBERED = 2000;
@@ -49,10 +49,12 @@ const SCHEMA = {
           verdict: { type: 'string', enum: ['allow', ...Object.keys(REASONS)] },
         },
         required: ['id', 'verdict'],
+        additionalProperties: false,
       },
     },
   },
   required: ['verdicts'],
+  additionalProperties: false,
 };
 
 export function createModerator({ ai }) {
@@ -88,7 +90,7 @@ export function createModerator({ ai }) {
         instructions: INSTRUCTIONS,
         input: texts.map((text, id) => ({ id, text })),
         schema: SCHEMA,
-        timeoutMs: 6000, // someone is waiting for their message to appear
+        timeoutMs: 8000, // someone is waiting for their message to appear
       });
       return texts.map((_, id) => {
         const verdict = verdicts.find((entry) => entry.id === id)?.verdict;

@@ -1,6 +1,6 @@
 // Starts the real app on a free port with a fresh in-memory Postgres,
 // so tests talk to it over HTTP exactly like a browser would.
-import { createAi } from '../src/ai/gemini.js';
+import { createAi } from '../src/ai/client.js';
 import { createApp } from '../src/app.js';
 import { connectPglite } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
@@ -9,11 +9,11 @@ import { setUpMatches } from '../src/match/setup.js';
 export const JWT_SECRET = 'test-secret-that-is-long-enough-to-use';
 
 // `ai` stands in for Gemini. Without one, the AI is switched off.
-export async function startTestServer({ heartbeatMs, ai = createAi({ apiKey: null }) } = {}) {
+export async function startTestServer({ heartbeatMs, ai = createAi({ models: [] }) } = {}) {
   const db = await connectPglite();
   await runMigrations(db);
   // Not started, so balls are bowled only when a test asks for one.
-  const matches = await setUpMatches({ db, random: seededRandom(7), heartbeatMs });
+  const matches = await setUpMatches({ db, ai, random: seededRandom(7), heartbeatMs });
   const { runner, hub, features } = matches;
   const app = createApp({ db, config: { jwtSecret: JWT_SECRET }, features, ai });
   const server = await new Promise((resolve) => {
@@ -38,7 +38,7 @@ export async function startTestServer({ heartbeatMs, ai = createAi({ apiKey: nul
     db,
     runner,
     hub,
-    ...features.get('demo'), // game and computer
+    ...features.get('demo'), // game, computer, ask, summaries, library
     wsUrl: baseUrl.replace('http', 'ws'),
     get: (path, options) => request('GET', path, options),
     post: (path, body, options) => request('POST', path, { body, ...options }),

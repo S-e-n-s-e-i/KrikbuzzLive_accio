@@ -1,4 +1,4 @@
-import { describeBall } from '../match/describe-ball.js';
+import { describeBall } from '../../../shared/describe-ball.js';
 
 // Text only a screen reader speaks. A ball every few seconds would talk without
 // pause, so it speaks for wickets, boundaries and the end of an over.

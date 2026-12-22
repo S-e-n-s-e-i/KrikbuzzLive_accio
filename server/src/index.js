@@ -1,6 +1,7 @@
 // Entry point: connect everything in order, then start listening.
 import { loadConfig } from './config.js';
-import { createAi } from './ai/gemini.js';
+import { createAi } from './ai/client.js';
+import { createModels } from './ai/providers.js';
 import { createApp } from './app.js';
 import { connectDatabase } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
@@ -24,16 +25,16 @@ const db = await connectDatabase(config);
 await runMigrations(db);
 if (config.admin) await ensureAdmin(db, config.admin);
 
-const matches = await setUpMatches({ db, intervalMs: config.ballIntervalMs });
-const ai = createAi(config.gemini);
-if (!ai.isOn) console.warn('GEMINI_API_KEY is not set, so AI features are off');
+const ai = createAi({ models: createModels(config.ai) });
+if (!ai.isOn) console.warn('No AI key is set, so AI features use their simpler versions');
+const matches = await setUpMatches({ db, ai, intervalMs: config.ballIntervalMs });
 
 const webApp = await createWebApp(config);
 const app = createApp({ db, config, features: matches.features, ai, webApp });
 const server = app.listen(config.port, (error) => {
   if (error) throw error;
   console.log(`Krikbuzz Live is running on http://localhost:${config.port}`);
-  matches.runner.start();
+  matches.start();
 });
 matches.hub.attach(server);
 

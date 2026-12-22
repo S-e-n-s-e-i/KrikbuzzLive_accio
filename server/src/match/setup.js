@@ -1,17 +1,30 @@
-// Connects everything that belongs to one match. The runner bowls; the hub, the
-// prediction game and the computer listen to it.
-import { demoMatch } from './demo-match.js';
-import { createMatchRunner } from './runner.js';
+// Connects everything that belongs to one match. The runner bowls. Everything
+// else listens to it, and nothing that listens can hold it up.
+import { createAsk } from '../ask/ask.js';
+import { createBigMoments } from '../commentary/big-moments.js';
+import { createCommentaryLibrary } from '../commentary/library.js';
 import { createComputer } from '../predictions/computer.js';
 import { createPredictionGame } from '../predictions/game.js';
 import { createHub } from '../realtime/hub.js';
+import { createSummaries } from '../summary/summary.js';
+import { demoMatch } from './demo-match.js';
+import { createMatchRunner } from './runner.js';
 
-export async function setUpMatches({ db, intervalMs, random, heartbeatMs }) {
-  const runner = await createMatchRunner({ db, match: demoMatch, intervalMs, random });
-  const hub = createHub({ runners: new Map([[demoMatch.id, runner]]), heartbeatMs });
+export async function setUpMatches({ db, ai, intervalMs, random, heartbeatMs }) {
+  const match = demoMatch;
+  const library = await createCommentaryLibrary({ db, ai, match });
+  const runner = await createMatchRunner({
+    db, match, intervalMs, random, commentate: library.commentate,
+  });
+  const hub = createHub({ runners: new Map([[match.id, runner]]), heartbeatMs });
   const { broadcast } = hub;
+  const countFans = () => hub.countFans(match.id);
+
   const game = createPredictionGame({ db, runner, broadcast });
   const computer = createComputer({ db, runner, broadcast });
+  const ask = createAsk({ ai, runner, computer });
+  const summaries = createSummaries({ db, ai, runner, ask, broadcast, countFans });
+  const bigMoments = createBigMoments({ ai, runner, broadcast, countFans });
 
   await game.catchUp();
   computer.wakeUp(); // not awaited: the match can start while it thinks
@@ -19,12 +32,17 @@ export async function setUpMatches({ db, intervalMs, random, heartbeatMs }) {
   return {
     hub,
     runner,
-    features: new Map([[demoMatch.id, { runner, game, computer, broadcast }]]),
+    features: new Map([[match.id, { runner, broadcast, game, computer, ask, summaries, library }]]),
+    start() {
+      runner.start();
+      library.start();
+    },
     // Stop bowling, tell fans to reconnect, and let saving finish.
     async stop() {
+      library.stop();
       await runner.stop();
       hub.close();
-      await Promise.all([game.whenIdle(), computer.whenIdle()]);
+      await Promise.all([game, computer, summaries, bigMoments].map((part) => part.whenIdle()));
     },
   };
 }

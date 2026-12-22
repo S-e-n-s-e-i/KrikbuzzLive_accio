@@ -3,7 +3,7 @@ import { BUCKETS, isLocked, isSameOver } from '../../../shared/predictions.js';
 import { HttpError } from '../lib/http-error.js';
 import { COMPUTER_ID, findLeaderboard, findPredictions, savePrediction } from './store.js';
 
-// `features` is a Map from match id to { runner, game, computer, broadcast }.
+// `features` is a Map from match id to everything set up for it in match/setup.js.
 export function createPredictionRouter({ db, auth, features }) {
   const router = Router();
 

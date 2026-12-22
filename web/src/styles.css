@@ -273,6 +273,29 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
 .text-button { min-height: 2rem; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.2em; }
 .tab-dot { display: inline-block; width: 0.5rem; height: 0.5rem; margin-left: 0.3rem; border-radius: 50%; background: #2f7a3a; vertical-align: 0.1em; }
 
+/* ---- Ask the match, innings summary ---- */
+.ask-list { padding: 0.75rem 1rem; }
+.ask-start ul { margin-top: 0.75rem; }
+.ask-start li + li { border-top: 1px solid var(--rule); }
+.ask-start button { width: 100%; min-height: 2.9rem; padding: 0; border: 0; background: none; text-align: left; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
+.exchange { padding: 0.75rem 0; }
+.exchange + .exchange { border-top: 1px solid var(--rule); }
+.exchange-question { color: var(--ink-soft); }
+.exchange-answer { margin-top: 0.2rem; font-size: 1.15rem; font-weight: 600; }
+.exchange-waiting { margin-top: 0.2rem; }
+.exchange details { margin-top: 0.4rem; }
+.exchange summary { display: inline-block; min-height: 1.75rem; cursor: pointer; text-decoration: underline; text-underline-offset: 0.25em; }
+.exchange details ul { padding-left: 1.1rem; list-style: disc; }
+.exchange details li { margin-top: 0.25rem; }
+
+.innings-summary { padding: 0.9rem 1rem 1rem; border-bottom: 1px solid var(--rule); }
+.innings-when { color: var(--ink-soft); }
+.innings-summary h3 { font-size: 1.35rem; font-stretch: 84%; line-height: 1.25; }
+.innings-summary h3 + p { margin-top: 0.3rem; }
+.innings-summary ul { margin: 0.6rem 0; padding-left: 1.1rem; list-style: square; }
+.innings-summary li::marker { color: var(--willow); }
+.innings-summary li + li { margin-top: 0.3rem; }
+
 /* ---- Buttons, forms, dialog ---- */
 .main-button {
   min-height: 2.9rem; padding: 0 1.25rem; border: 0; background: var(--board); color: #fff; font-weight: 700;

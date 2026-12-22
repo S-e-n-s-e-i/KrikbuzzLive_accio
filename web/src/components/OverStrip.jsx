@@ -1,6 +1,6 @@
 import { isSameOver } from '../../../shared/predictions.js';
 import { isLegal } from '../../../shared/rules.js';
-import { describeBall, markOf, toneOf } from '../match/describe-ball.js';
+import { describeBall, markOf, toneOf } from '../../../shared/describe-ball.js';
 import { BUCKET_WORDS } from '../predictions/PredictBar.jsx';
 
 export function Mark({ ball }) {

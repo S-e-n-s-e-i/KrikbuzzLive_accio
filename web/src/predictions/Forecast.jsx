@@ -1,10 +1,5 @@
 // Who will probably win, with an honest account of how we know.
 
-export function favouriteOf(forecast) {
-  const [name, wins] = Object.entries(forecast.wins).sort((a, b) => b[1] - a[1])[0];
-  return { name, percent: Math.round((wins / forecast.games) * 100) };
-}
-
 export function Forecast({ forecast }) {
   const teams = Object.entries(forecast.wins);
   const { ties, games } = forecast;

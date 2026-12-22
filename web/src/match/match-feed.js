@@ -94,6 +94,7 @@ export function createMatchFeed({
       watchForSilence();
       const message = JSON.parse(event.data);
       if (message.type === 'ball') receive(message);
+      else if (message.type === 'commentary') replaceCommentary(message);
       else onOtherMessage(message);
     };
     current.onclose = () => {
@@ -137,6 +138,14 @@ export function createMatchFeed({
     // The short wait lets a burst of missed balls arrive together, so they can
     // be recognised as a catch-up. It is too short to notice on a live ball.
     showTimer ??= setTimeout(showNext, 50);
+  }
+
+  // A better line for a ball that has already been sent.
+  function replaceCommentary({ seq, text }) {
+    const replace = (ball) => (ball.seq === seq ? { ...ball, commentary: text } : ball);
+    shown = shown.map(replace);
+    queue = queue.map(replace);
+    notify();
   }
 
   function showNext() {

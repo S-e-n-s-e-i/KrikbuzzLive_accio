@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { scorecardOf } from '../../../shared/rules.js';
-import { describeDismissal, formatScore } from '../match/describe-ball.js';
+import { describeDismissal, formatScore } from '../../../shared/describe-ball.js';
 import { Forecast } from '../predictions/Forecast.jsx';
 
 export function Scorecard({ state, forecast }) {

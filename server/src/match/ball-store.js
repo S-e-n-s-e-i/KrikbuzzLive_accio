@@ -10,16 +10,18 @@ export async function saveMatch(db, { id, title }) {
 
 // Returns the saved ball, or null if this seq is already taken, which means
 // another copy of the server bowled it first.
-export async function insertBall(db, matchId, seq, ball, score) {
+export async function insertBall(db, matchId, seq, ball, score, commentary) {
   const { rows } = await db.query(
     `INSERT INTO balls (match_id, seq, round, innings, over, ball, batter, non_striker,
-                        bowler, runs_bat, extras, extra_type, wicket, shot, score)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+                        bowler, runs_bat, extras, extra_type, wicket, shot, score,
+                        commentary)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
      ON CONFLICT (match_id, seq) DO NOTHING
      RETURNING *`,
     [
       matchId, seq, ball.round, ball.innings, ball.over, ball.ball, ball.batter, ball.nonStriker,
       ball.bowler, ball.runsBat, ball.extras, ball.extraType, ball.wicket, ball.shot, score,
+      commentary,
     ],
   );
   return rows[0] ? toBall(rows[0]) : null;
@@ -31,6 +33,12 @@ export async function findBallsSince(db, matchId, since) {
     [matchId, since],
   );
   return rows.map(toBall);
+}
+
+export async function updateCommentary(db, matchId, seq, commentary) {
+  await db.query('UPDATE balls SET commentary = $3 WHERE match_id = $1 AND seq = $2', [
+    matchId, seq, commentary,
+  ]);
 }
 
 export async function deleteRoundsBefore(db, matchId, round) {

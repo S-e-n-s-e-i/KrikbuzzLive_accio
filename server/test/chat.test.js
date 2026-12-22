@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { AiRefused, AiUnavailable, createAi, DAILY_CALLS } from '../src/ai/gemini.js';
+import { AiUnavailable } from '../src/ai/client.js';
+import { AiRefused } from '../src/ai/providers.js';
 import { ensureAdmin } from '../src/auth/users.js';
 import { createModerator } from '../src/chat/moderator.js';
 import { isClearlyAbusive } from '../src/chat/word-filter.js';
@@ -160,78 +161,4 @@ test('an answer from the AI that makes no sense is not trusted', async () => {
     const moderate = createModerator({ ai: { askForJson: async () => ({ verdicts }) } });
     assert.equal(await moderate('hello'), 'allow');
   }
-});
-
-// A pretend Google, where each model can be told how to answer.
-function createFakeGoogle(answers) {
-  const requests = [];
-  const clock = { time: Date.parse('2026-12-23T12:00:00Z') };
-  const ai = createAi({
-    apiKey: 'secret-key',
-    models: Object.keys(answers),
-    now: () => clock.time,
-    fetch: async (url, options) => {
-      const model = url.match(/models\/(.+):generateContent$/)[1];
-      requests.push({ url, options, model });
-      const answer = answers[model];
-      if (answer === 'hangs') {
-        return new Promise((_, reject) => {
-          options.signal.addEventListener('abort', () => reject(options.signal.reason));
-        });
-      }
-      const isOk = typeof answer === 'string';
-      const parts = [{ text: 'thinking', thought: true }, { text: answer }];
-      return {
-        ok: isOk,
-        status: isOk ? 200 : answer,
-        json: async () => (isOk ? { candidates: [{ content: { parts } }] } : { error: { message: 'busy' } }),
-      };
-    },
-  });
-  const ask = (purpose = 'summary', timeoutMs = 1000) =>
-    ai.askForJson({ purpose, instructions: 'i', input: [1], schema: {}, timeoutMs });
-  return { ai, ask, answers, requests, clock, asked: () => requests.map(({ model }) => model) };
-}
-
-test('the AI request is the documented one, with the key kept out of the address', async () => {
-  const google = createFakeGoogle({ first: '{"ok":true}' });
-  assert.deepEqual(await google.ask(), { ok: true });
-  const [{ url, options }] = google.requests;
-  assert.ok(!url.includes('secret-key'));
-  assert.equal(options.headers['x-goog-api-key'], 'secret-key');
-});
-
-test('when one model is busy, slow or talking nonsense, the next one answers', async () => {
-  for (const trouble of [503, 429, 'hangs', 'not json']) {
-    const google = createFakeGoogle({ first: trouble, second: '{"ok":true}' });
-    assert.deepEqual(await google.ask('summary', 60), { ok: true }, String(trouble));
-    assert.deepEqual(google.asked(), ['first', 'second']);
-    assert.equal(google.ai.getLastModel(), 'second');
-    await google.ask();
-    assert.deepEqual(google.asked(), ['first', 'second', 'second'], 'the troubled one is left alone');
-  }
-});
-
-test('a model that recovers is used again, and pauses grow while it does not', async () => {
-  const google = createFakeGoogle({ first: 503, second: 503 });
-  await assert.rejects(google.ask(), /first: 503 busy \| second: 503 busy/);
-  await assert.rejects(google.ask(), /paused/);
-  assert.equal(google.requests.length, 2, 'nothing is sent while both are paused');
-  google.clock.time += 31_000;
-  await assert.rejects(google.ask(), /503/);
-  google.clock.time += 31_000;
-  await assert.rejects(google.ask(), /paused/, 'the second pause is longer');
-  google.clock.time += 31_000;
-  google.answers.first = '{"ok":true}';
-  assert.deepEqual(await google.ask(), { ok: true });
-  assert.equal(google.ai.getLastModel(), 'first');
-});
-
-test('each use of the AI has its own daily share', async () => {
-  const google = createFakeGoogle({ first: '{}' });
-  for (let i = 0; i < DAILY_CALLS.summary; i += 1) await google.ask();
-  await assert.rejects(google.ask(), /used up/);
-  await google.ask('ask');
-  google.clock.time += 24 * 60 * 60_000;
-  await google.ask();
 });

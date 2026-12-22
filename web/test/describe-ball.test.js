@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { describeBall, describeDismissal, markOf } from '../src/match/describe-ball.js';
+import { describeBall, describeDismissal, markOf } from '../../shared/describe-ball.js';
 import { BATTER, BOUNDARY, shotLine } from '../src/match/ground-geometry.js';
 
 const ball = { runsBat: 0, extras: 0, extraType: null, wicket: null, shot: null };

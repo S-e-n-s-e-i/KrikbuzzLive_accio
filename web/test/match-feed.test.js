@@ -169,6 +169,17 @@ test('a failed first load can be retried', async () => {
   assert.equal(view.latestBall, null);
 });
 
+test('a better line replaces the first one, on screen or still waiting', async () => {
+  await startFeed();
+  send(11, 12);
+  mock.timers.tick(50);
+  for (const seq of [11, 12]) {
+    sockets[0].onmessage({ data: JSON.stringify({ type: 'commentary', seq, text: `Line ${seq}` }) });
+  }
+  advance(400);
+  assert.deepEqual(view.balls.slice(-2).map((ball) => ball.commentary), ['Line 11', 'Line 12']);
+});
+
 test('messages that are not balls are passed on', async () => {
   const others = [];
   await startFeed({ onOtherMessage: (message) => others.push(message) });

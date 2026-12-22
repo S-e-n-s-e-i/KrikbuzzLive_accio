@@ -6,7 +6,7 @@ import { OUTCOMES } from './simulator.js';
 
 const MAX_BALLS_PER_REQUEST = 30;
 
-// `features` is a Map from match id to { runner, game, computer, broadcast }.
+// `features` is a Map from match id to everything set up for it in match/setup.js.
 export function createMatchRouter({ auth, features }) {
   const router = Router();
 
@@ -33,6 +33,11 @@ export function createMatchRouter({ auth, features }) {
   router.get('/:id/balls', (req, res) => {
     const since = parseSince(req.query.since ?? '0');
     res.json({ balls: req.feature.runner.getBallsSince(since) });
+  });
+
+  // The latest finished innings, or null before the first one ends.
+  router.get('/:id/summary', async (req, res) => {
+    res.json({ summary: await req.feature.summaries.getLatest() });
   });
 
   // Bowls extra balls right away. Body: { balls: 1 to 30, outcome: "wicket" },

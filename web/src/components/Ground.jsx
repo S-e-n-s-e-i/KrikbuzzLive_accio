@@ -1,5 +1,5 @@
 import { currentInnings, formatOvers } from '../../../shared/rules.js';
-import { bowlerToBatter, describeBall, lastName, toneOf } from '../match/describe-ball.js';
+import { bowlerToBatter, describeBall, lastName, toneOf } from '../../../shared/describe-ball.js';
 import { useMotion } from '../motion.js';
 import { BATTER, BOUNDARY, shotLine, shotPath } from '../match/ground-geometry.js';
 

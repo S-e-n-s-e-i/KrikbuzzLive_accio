@@ -20,6 +20,8 @@ const SHOTS = [
   { name: 'sweep', angle: -120, spread: 15, spinOnly: true },
 ];
 
+export const SHOT_NAMES = SHOTS.map((shot) => shot.name);
+
 // How far the ball travels in metres. A six must clear the boundary.
 const DISTANCE = {
   0: [5, 30],

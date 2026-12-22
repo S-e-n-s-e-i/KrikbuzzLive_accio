@@ -4,12 +4,16 @@
 // know that any of them exist.
 import { EventEmitter } from 'node:events';
 import {
-  deleteRoundsBefore, findBallsSince, insertBall, saveMatch,
+  deleteRoundsBefore, findBallsSince, insertBall, saveMatch, updateCommentary,
 } from './ball-store.js';
 import { applyBall, newMatchState, prepareForNextBall, scoreOf } from '../../../shared/rules.js';
 import { simulateBall } from './simulator.js';
 
-export async function createMatchRunner({ db, match, intervalMs = 2500, random = Math.random }) {
+// `commentate` returns a line for a ball at once, from memory. It must not wait
+// for anything, because every fan is waiting for the ball.
+export async function createMatchRunner({
+  db, match, intervalMs = 2500, random = Math.random, commentate = () => null,
+}) {
   const events = new EventEmitter();
   let state = null;
   let lastSeq = 0;
@@ -31,15 +35,16 @@ export async function createMatchRunner({ db, match, intervalMs = 2500, random =
     }
   }
 
-  // A saved ball becomes part of the match, and everyone is told.
-  function accept(ball, newState) {
+  // A saved ball becomes part of the match, and everyone is told. `bowledHere` is
+  // false for a ball that another copy of the server bowled.
+  function accept(ball, newState, bowledHere = false) {
     state = newState;
     lastSeq = ball.seq;
     recentBalls.push(ball);
     if (recentBalls[0].round < ball.round - 1) {
       recentBalls = recentBalls.filter(({ round }) => round >= ball.round - 1);
     }
-    events.emit('ball', ball);
+    events.emit('ball', ball, { bowledHere });
   }
 
   async function bowlOneBall(outcome) {
@@ -50,14 +55,16 @@ export async function createMatchRunner({ db, match, intervalMs = 2500, random =
     const delivery = simulateBall({ state: next, match, random, outcome });
     applyBall(next, delivery);
 
-    const ball = await insertBall(db, match.id, lastSeq + 1, delivery, scoreOf(next));
+    const ball = await insertBall(
+      db, match.id, lastSeq + 1, delivery, scoreOf(next), commentate(delivery),
+    );
     if (!ball) {
       // Another copy of the server bowled this one first. Take its ball instead,
       // which also passes it on to the fans connected to us.
       await catchUpWithDatabase();
       return null;
     }
-    accept(ball, next); // only after saving, never before
+    accept(ball, next, true); // only after saving, never before
 
     // The match loops forever but storage does not: keep this round and the last.
     // If this fails the ball still counts, and the next round cleans up again.
@@ -105,6 +112,11 @@ export async function createMatchRunner({ db, match, intervalMs = 2500, random =
     bowl,
     getState: () => state,
     getLastSeq: () => lastSeq,
+    // Replaces the line of a ball that has already gone out.
+    async setCommentary(seq, commentary) {
+      await updateCommentary(db, match.id, seq, commentary);
+      recentBalls = recentBalls.map((ball) => (ball.seq === seq ? { ...ball, commentary } : ball));
+    },
     getBallsSince: (since) => recentBalls.filter((ball) => ball.seq > since),
     start() {
       running = true;

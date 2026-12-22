@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bowlerToBatter, describeBall, formatScore } from '../match/describe-ball.js';
+import { bowlerToBatter, describeBall, formatScore } from '../../../shared/describe-ball.js';
 import { Mark } from './OverStrip.jsx';
 
 const OVERS_AT_FIRST = 4;

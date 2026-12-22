@@ -4,7 +4,7 @@ A real-time cricket match centre: ball-by-ball scores, over predictions, fan cha
 
 **Live:** https://krikbuzz-live-j32u.onrender.com
 
-**Status:** accounts, the always-live demo match, realtime updates, the live match screen, predictions, the leaderboard and fan chat are done. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+**Status:** everything the brief requires is built: accounts, the always-live demo match, realtime updates, the match screen, predictions, the leaderboard, moderated chat, AI commentary, Ask the match and innings summaries. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
 ## Run it
 
@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The API and the web app run together, and the page updates as you edit `web/`. Data is kept in `.data/`. To change any setting, copy `.env.example` to `.env`. For AI features, put a free Gemini key in it as `GEMINI_API_KEY`, then run `npm run check-ai` to see it judge some messages.
+Open http://localhost:3000. The API and the web app run together, and the page updates as you edit `web/`. Data is kept in `.data/`. To change any setting, copy `.env.example` to `.env`. For AI features, put free keys in it as `GEMINI_API_KEY` and `GROQ_API_KEY` (either works alone, both are safer), then run `npm run check-ai` to see them at work.
 
 ```
 npm test
@@ -59,6 +59,8 @@ Send JSON. Routes marked "logged in" need an `Authorization: Bearer <token>` hea
 | `GET /api/matches/:id/chat` | anyone | `{ messages: [...] }`, the latest 50, oldest first |
 | `POST /api/matches/:id/chat` `{text}` | logged in | 201 `{ message }`, 422 if abusive, 429 after 5 messages in 10 seconds |
 | `DELETE /api/matches/:id/chat/:messageId` | admin | removes a message for everyone |
+| `POST /api/matches/:id/ask` `{question}` | logged in | `{ answer, facts, by }`. `by` is `scorecard`, `ai`, or `nobody` when the data has no answer. 10 a minute |
+| `GET /api/matches/:id/summary` | anyone | `{ summary }`, the latest finished innings with three highlights |
 | `POST /api/matches/:id/simulate` `{balls?, outcome?}` | admin | bowls 1 to 30 extra balls now, optionally forcing an outcome such as `"wicket"` |
 
 ### Predictions
@@ -69,7 +71,7 @@ Send JSON. Routes marked "logged in" need an `Authorization: Bearer <token>` hea
 
 Connect to `/ws?matchId=<id>&since=<seq>`. You receive every ball after `seq`, in order, and then each new ball as it is bowled. Leave out `since` to get only new balls. No login is needed to watch.
 
-Every message is JSON with a `type`. Balls have `"type": "ball"`. `chat` carries a new message, `chat-removed` the id of a deleted one, and `audience` the number of fans watching. `leaderboard` arrives when an over ends, and `forecast` when an over ends or a wicket falls. Ignore types you do not know, because more will be added. An unknown match is refused with 404, and a bad `since` with 400.
+Every message is JSON with a `type`. Balls have `"type": "ball"`. `commentary` carries a better line for a ball already sent, by its `seq`. `summary` arrives when an innings ends. `chat` carries a new message, `chat-removed` the id of a deleted one, and `audience` the number of fans watching. `leaderboard` arrives when an over ends, and `forecast` when an over ends or a wicket falls. Ignore types you do not know, because more will be added. An unknown match is refused with 404, and a bad `since` with 400.
 
 ### A ball
 
@@ -92,8 +94,11 @@ Every message is JSON with a `type`. Balls have `"type": "ball"`. `chat` carries
 - **The database decides whether a prediction is in time.** The check for a started over and the insert are one SQL statement, so no ball can slip in between. The primary key allows one prediction per fan per over.
 - **Points are given once, whatever happens.** Settling only touches predictions not settled yet, so two servers cannot pay twice, and overs missed during a crash are settled at the next start.
 - **The computer opponent uses no AI model.** It plays out the next over 200 times with the match simulator and picks the bucket worth the most points. The winner forecast works the same way.
-- **Chat is moderated in layers.** A word filter blocks what is abusive in any context, repeated messages reuse the last answer, and the AI judges the rest. If the AI cannot answer within 6 seconds, a message that passed the word filter is posted, because silencing every fan during an outage is worse. An admin can remove anything that slips through.
-- **AI calls are rationed.** If one Gemini model is busy or out of its allowance, the next one is tried at once. The free plan is still limited, so each feature has its own daily share, messages that arrive together are judged in one call, and a model that fails is left alone for a growing time.
+- **Chat is moderated in layers.** A word filter blocks what is abusive in any context, repeated messages reuse the last answer, and the AI judges the rest. If the AI cannot answer within 8 seconds, a message that passed the word filter is posted, because silencing every fan during an outage is worse. An admin can remove anything that slips through.
+- **The AI never supplies a number.** For "Ask the match", code works out about 65 facts from the stored balls. The AI picks the ones that answer the question and phrases them. Code then checks that every number and name in the answer is in those facts, and belongs to the right player. If not, the fan gets the facts themselves. Common questions skip the AI completely.
+- **Commentary never delays a ball.** At 34,500 balls a day, one AI call per ball is impossible on a free plan. The AI writes lines in advance for each of 124 kinds of ball, with blanks for the names. A ball takes its line from memory in no time. Lines with numbers, names or details that the ball data does not contain are thrown away. When someone is watching, each wicket also gets a line of its own, written from the real figures.
+- **AI models race.** If one has not answered in 2 seconds, or fails, the next is asked as well, and the first good answer wins. The list mixes two companies, so one of them having a bad day does not matter.
+- **AI calls are rationed.** Free plans are limited, so each feature has its own daily share, messages that arrive together are judged in one call, and a model that fails is left alone for a growing time.
 - **Chat messages cannot give the moderator orders.** They are sent as data, the answer must be one of a fixed list of verdicts, and anything else is ignored.
 - **The demo match loops, and `seq` never restarts.** Only the current and previous playings are kept, because the match produces about 34,500 balls a day.
 - **The login limiter lives in memory.** It resets on restart, and each server instance counts separately. That is acceptable for one instance and would move to Redis with several.

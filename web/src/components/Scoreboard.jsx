@@ -1,5 +1,5 @@
+import { favouriteOf } from '../../../shared/forecast.js';
 import { formatOvers, scoreOf } from '../../../shared/rules.js';
-import { favouriteOf } from '../predictions/Forecast.jsx';
 
 // Modelled on the painted boards at older Indian grounds, where someone hangs a
 // numbered tin plate on a hook for every digit.
