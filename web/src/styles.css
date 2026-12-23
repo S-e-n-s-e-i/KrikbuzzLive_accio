@@ -259,8 +259,10 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
 .forecast dl > div:last-child { text-align: right; }
 .forecast dd { margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
 
-.motion-button {
-  position: absolute; top: 0.4rem; right: 0.5rem; min-height: 2.5rem; padding: 0 0.6rem;
+.motion-button { right: 0.5rem; }
+.listen-button { left: 0.5rem; }
+.ground-button {
+  position: absolute; top: 0.4rem; min-height: 2.5rem; padding: 0 0.6rem;
   border: 0; background: var(--board-edge); font-size: 0.9rem; font-weight: 600;
 }
 
@@ -342,6 +344,7 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
 @media (max-width: 22.5rem) {
   .plate-group { --plate-width: 1.4rem; --plate-height: 2rem; --plate-text: 1.65rem; }
   .plate-group-large { --plate-width: 2.45rem; --plate-height: 3.4rem; --plate-text: 3rem; }
+  .over-boxes .mark { width: 1.6rem; }
 }
 
 /* ---- Wide screens: the ground on the left, the book on the right ---- */

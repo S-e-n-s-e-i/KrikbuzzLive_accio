@@ -1,6 +1,7 @@
 // Ask by speaking, and hear the answer. Both parts are built into the browser.
 // Chrome, Edge and Safari can listen. Where a browser cannot, the button hides.
 import { useEffect, useRef, useState } from 'react';
+import { setMicrophone } from '../speech.js';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 
@@ -11,15 +12,6 @@ const PROBLEMS = {
   network: 'Listening needs a connection.',
 };
 
-export function speak(text) {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel(); // stop an earlier answer
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = 'en-IN';
-  window.speechSynthesis.speak(speech);
-}
-export const stopSpeaking = () => window.speechSynthesis?.cancel();
-
 export function useVoice({ onHeard }) {
   const [isListening, setListening] = useState(false);
   const [heard, setHeard] = useState(''); // the words so far, while listening
@@ -29,7 +21,7 @@ export function useVoice({ onHeard }) {
 
   function listen() {
     if (isListening) return current.current.stop();
-    stopSpeaking(); // or it would hear itself
+    setMicrophone(true); // or it would hear itself
     setProblem(null);
     setHeard('');
     const recognition = new Recognition();
@@ -45,6 +37,7 @@ export function useVoice({ onHeard }) {
       if (event.error !== 'aborted') setProblem(PROBLEMS[event.error] ?? 'Listening didn’t work. Try again.');
     };
     recognition.onend = () => {
+      setMicrophone(false);
       setListening(false);
       setHeard('');
       if (words) onHeard(words);

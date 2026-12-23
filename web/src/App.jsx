@@ -19,6 +19,7 @@ import { Scoreboard } from './components/Scoreboard.jsx';
 import { Scorecard } from './components/Scorecard.jsx';
 import { Tabs } from './components/Tabs.jsx';
 import { LoadFailed, Loading } from './components/LoadStates.jsx';
+import { useListen } from './match/use-listen.js';
 import { useMatch } from './match/use-match.js';
 import { Leaderboard } from './predictions/Leaderboard.jsx';
 import { PredictBar } from './predictions/PredictBar.jsx';
@@ -84,6 +85,8 @@ function Match({ view, feedRef, account, game, chat, ask, summary, withLogin }) 
   const { state, balls, latestBall, match } = view;
   const latestForecast = game.forecast ?? match.forecast;
   const forecast = latestForecast?.round === state.round ? latestForecast : null;
+  const isCatchingUp = Boolean(view.catchUp);
+  const listen = useListen({ ball: latestBall, isCatchingUp });
   // Balls of the match on screen now, without the previous playing of it.
   const currentBalls = balls.filter((ball) => ball.round === state.round);
 
@@ -92,7 +95,7 @@ function Match({ view, feedRef, account, game, chat, ask, summary, withLogin }) 
       <h1 className="sr-only">{match.title}, live</h1>
       <section className="field" aria-label="Live score">
         <Scoreboard state={state} forecast={forecast} />
-        <Ground state={state} balls={currentBalls} latestBall={latestBall} />
+        <Ground state={state} balls={currentBalls} latestBall={latestBall} listen={listen} />
         <MatchNotice
           view={view}
           onSkip={() => feedRef.current.skipToLive()}
@@ -138,7 +141,7 @@ function Match({ view, feedRef, account, game, chat, ask, summary, withLogin }) 
           ]}
         />
       </section>
-      <Announcer ball={latestBall} isCatchingUp={Boolean(view.catchUp)} />
+      <Announcer ball={latestBall} isSilent={isCatchingUp || listen.isOn} />
     </main>
   );
 }

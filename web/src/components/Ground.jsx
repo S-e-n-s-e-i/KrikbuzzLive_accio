@@ -5,7 +5,7 @@ import { BATTER, BOUNDARY, shotLine, shotPath } from '../match/ground-geometry.j
 
 const STRIPES = Array.from({ length: 14 }, (_, index) => -BOUNDARY + index * 10);
 
-export function Ground({ state, balls, latestBall }) {
+export function Ground({ state, balls, latestBall, listen }) {
   const motion = useMotion();
   const innings = currentInnings(state);
   const isFreshInnings = latestBall?.innings !== state.innings.length;
@@ -42,8 +42,13 @@ export function Ground({ state, balls, latestBall }) {
           {/* A new key for each ball makes React redraw it, which restarts the animation. */}
           {latestBall && !isFreshInnings && <LatestShot key={-latestBall.seq} ball={latestBall} />}
         </svg>
+        {listen.canSpeak && (
+          <button type="button" className="ground-button listen-button" onClick={listen.toggle}>
+            {listen.isOn ? 'Stop listening' : 'Listen'}
+          </button>
+        )}
         {motion.canChoose && (
-          <button type="button" className="motion-button" onClick={motion.toggle}>
+          <button type="button" className="ground-button motion-button" onClick={motion.toggle}>
             {motion.isOn ? 'Stop animations' : 'Play animations'}
           </button>
         )}

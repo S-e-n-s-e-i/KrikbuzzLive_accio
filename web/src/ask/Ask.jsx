@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { speak, stopSpeaking, useVoice } from './use-voice.js';
+import { speakAnswer, stopSpeaking } from '../speech.js';
+import { useVoice } from './use-voice.js';
 
 const SUGGESTIONS = [
   'Who is the top scorer?',
@@ -20,7 +21,7 @@ export function Ask({ ask, withLogin }) {
     withLogin('Log in to ask about the match.', async (token) => {
       setQuestion('');
       const answer = await send(text.trim(), token);
-      if (isSpoken && answer) speak(answer); // a spoken question gets a spoken answer
+      if (isSpoken && answer) speakAnswer(answer); // a spoken question gets a spoken answer
     });
   }
   const voice = useVoice({ onHeard: (words) => submit(words, { isSpoken: true }) });
