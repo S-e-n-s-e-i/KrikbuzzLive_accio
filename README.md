@@ -6,7 +6,7 @@ A real-time cricket match centre: ball-by-ball scores, over predictions, fan cha
 
 [![Tests](https://github.com/S-e-n-s-e-i/KrikbuzzLive_accio/actions/workflows/test.yml/badge.svg)](https://github.com/S-e-n-s-e-i/KrikbuzzLive_accio/actions/workflows/test.yml)
 
-Everything in the brief is built, with both optional features (innings summaries, and two servers sharing one match through Redis) and all three bonus features (an app whose scorecard opens offline, wicket notifications, and voice questions).
+Everything in the brief is built, with both optional features (innings summaries, and two servers sharing one match through Redis) and all three bonus features (an app whose scorecard opens offline, wicket notifications, and voice questions).For where AI was used, see [docs/AI-USAGE.md](docs/AI-USAGE.md).
 
 ## See the best parts in three minutes
 
