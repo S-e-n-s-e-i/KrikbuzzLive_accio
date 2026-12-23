@@ -34,8 +34,15 @@ function undoDisguises(text) {
     .replace(/([a-z])\1{2,}/g, '$1');
 }
 
+// A word spelled in capitals between small letters: "hehFhehUheCheK".
+function readHiddenCapitals(text) {
+  if (!/[a-z]/.test(text)) return '';
+  const capitals = text.replace(/[^A-Z]/g, '');
+  return capitals.length >= 4 ? capitals.toLowerCase() : ''; // initials are fine
+}
+
 export function isClearlyAbusive(text) {
   const plain = undoDisguises(text);
-  return PATTERNS.some((pattern) => pattern.test(plain))
+  return PATTERNS.some((pattern) => pattern.test(plain) || pattern.test(readHiddenCapitals(text)))
     || ABUSIVE_IN_OTHER_SCRIPTS.some((word) => text.includes(word));
 }

@@ -128,7 +128,7 @@ test('an abusive name is refused at sign up', async () => {
 
 test('the word filter sees through disguises but leaves cricket talk alone', () => {
   for (const text of [
-    'FUCK this', 'f u c k', 'f.u.c.k', 'fuuuuuck', 'b1tch', 'You are such a loser', 'u r stupid',
+    'FUCK this', 'hehFhehehhUhehhehhCehhKhehhYehO', 'f u c k', 'f.u.c.k', 'fuuuuuck', 'b1tch', 'You are such a loser', 'u r stupid',
     'I will kill you', 'we will murder your family', 'kys', 'abe chutiye', 'you absolute moron',
     'Bosadi', 'bhosdike', 'bsdk bhosadi',
   ]) assert.ok(isClearlyAbusive(text), text);

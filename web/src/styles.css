@@ -350,10 +350,10 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
   .match { flex: 1; }
   .match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem); min-height: 0; }
   .field { display: flex; flex-direction: column; min-height: 0; }
-  .board { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 2rem; padding: 0.75rem 1.5rem; }
-  .board-team { font-size: 2rem; align-self: end; }
-  .board-line { flex-direction: column; margin: 0; align-self: start; font-size: 1.15rem; }
-  .board-plates { grid-column: 2; grid-row: 1 / span 2; gap: 2rem; margin: 0; }
+  .board { padding: 0.75rem 1.5rem; }
+  .board-team { font-size: 1.75rem; }
+  .board-line { font-size: 1.1rem; }
+  .board-plates { justify-content: flex-start; gap: 2rem; }
   .ground { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .ground-view { flex: 1; min-height: 0; }
   .ground svg { height: 100%; max-height: none; }
@@ -366,6 +366,14 @@ thead th { color: var(--ink-soft); font-size: 0.9rem; }
   .tabs { flex: 1; display: flex; flex-direction: column; min-height: 20rem; }
   .tabs [role='tabpanel'] { flex: 1; overflow-y: auto; min-height: 0; }
   .chat { height: 100%; }
+}
+
+/* Wide enough to put the words beside the plates without squeezing them. */
+@media (min-width: 78rem) {
+  .board { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 2rem; }
+  .board-team { font-size: 2rem; align-self: end; }
+  .board-line { flex-direction: column; margin: 0; align-self: start; font-size: 1.15rem; }
+  .board-plates { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 }
 
 /* Set in motion.js, from the device's own setting. */
