@@ -25,7 +25,6 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The API and the web app run together, and the page updates as you edit `web/`. Data is kept in `.data/`. To change any setting, copy `.env.example` to `.env`. For AI features, put free keys in it as `GEMINI_API_KEY` and `GROQ_API_KEY` (either works alone, both are safer), then run `npm run check-ai` to see them at work.
 
 ```
 npm test
@@ -41,7 +40,6 @@ This connects 50 fans for 60 seconds, cuts off half of them partway, reconnects 
 
 [GitHub runs](.github/workflows/test.yml) all of this on every push, with two servers, a real Postgres and a real Redis.
 
-To put it online, see [docs/DEPLOY.md](docs/DEPLOY.md). For where AI was used, see [docs/AI-USAGE.md](docs/AI-USAGE.md).
 
 ## Where things are
 
